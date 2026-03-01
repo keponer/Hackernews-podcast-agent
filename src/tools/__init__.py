@@ -10,6 +10,9 @@ from .hackernews import (
     fetch_weekly_stories,
 )
 
+# Scraper
+from .scraper import ArticleContent, scrape_article
+
 __all__ = [
     # Hacker News models
     "Story",
@@ -19,4 +22,8 @@ __all__ = [
     "fetch_weekly_stories",
     "fetch_story",
     "fetch_comments",
+    # Scraper models
+    "ArticleContent",
+    # Scraper tools
+    "scrape_article",
 ]
