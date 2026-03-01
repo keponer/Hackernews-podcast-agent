@@ -107,11 +107,11 @@ flowchart LR
   - [x] Fetch weekly top stories
   - [x] Models: `Story`, `Comment`
   - [x] Unit tests
-- [ ] Web scraper for source articles (`src/tools/scraper/`)
-  - [ ] Extract article text from URLs
-  - [ ] Handle edge cases (paywalls, PDFs, dead links)
-  - [ ] Model: `ArticleContent`
-  - [ ] Unit tests
+- [x] Web scraper for source articles (`src/tools/scraper/`)
+  - [x] Extract article text from URLs
+  - [x] Handle edge cases (paywalls, PDFs, dead links)
+  - [x] Model: `ArticleContent`
+  - [x] Unit tests
 
 ### Phase 2 — Content Processing (Local LLM)
 
