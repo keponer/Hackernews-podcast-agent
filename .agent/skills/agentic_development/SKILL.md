@@ -16,21 +16,26 @@ description: Standards and best practices for agentic AI development with LangGr
 ```
 src/
 ├── agents/
-│   ├── __init__.py          # Public exports
-│   ├── base.py               # Shared state & utilities
-│   ├── {agent_name}.py       # Individual agent implementations
-│   └── nodes/                # Reusable node functions
+│   ├── __init__.py              # Public exports
+│   ├── base.py                   # Shared state & utilities
+│   ├── content_agent.py          # Fetches stories, scrapes sources, collects comments
+│   ├── podcast_agent.py          # Summarizes content & generates podcast scripts
+│   ├── audio_agent.py            # Converts scripts to audio via TTS
+│   ├── pipeline_agent.py         # Orchestrates the full weekly pipeline
+│   └── nodes/                    # Reusable node functions
 │       └── {node_type}.py
-├── tools/                    # Tool definitions
-│   ├── __init__.py           # Public tool exports
-│   └── {tool_category}/      # Each tool in its own directory
-│       ├── __init__.py       # Tool package exports
-│       ├── models.py         # Data classes and models
-│       └── {tool_name}.py    # Business logic and tool implementation
-├── prompts/                  # Prompt templates
-│   └── {agent_name}.py
-└── config/                   # Configuration management
-    └── settings.py
+├── tools/
+│   ├── __init__.py               # Public tool exports
+│   ├── hackernews/               # HN API integration
+│   ├── scraper/                  # Article content extraction
+│   ├── summarizer/               # LLM-powered summarization
+│   ├── scriptwriter/             # Podcast dialog generation
+│   └── tts/                      # Text-to-speech audio generation
+├── prompts/
+│   ├── summarizer.py             # Summarization prompt templates
+│   └── scriptwriter.py           # Podcast script prompt templates
+└── config/
+    └── settings.py               # App configuration (LLM endpoints, output dirs, etc.)
 ```
 
 ### 3. Tool Organization Pattern
@@ -40,117 +45,128 @@ src/
 ```
 tools/
 ├── __init__.py                    # Export all tools from here
-└── teams/                         # Example: teams tool
+└── hackernews/                    # Example: Hacker News API tool
     ├── __init__.py                # Export tool, models, and mappers
-    ├── models.py                  # Data classes (OnlineMeeting, etc.)
+    ├── models.py                  # Data classes (Story, Comment, etc.)
     ├── mappers/                   # Mapping functions (API ↔ Domain)
-    │   ├── __init__.py            # Export parsers and serializers
-    │   ├── parsers.py             # Inbound mappers (API → Domain)
-    │   └── serializers.py         # Outbound mappers (Domain → API)
-    └── tools.py                   # Business logic (get_online_meetings, create_teams_meeting)
+    │   ├── __init__.py            # Export parsers
+    │   └── parsers.py             # Inbound mappers (HN API JSON → Domain)
+    └── tools.py                   # Business logic (fetch_top_stories, fetch_comments)
 ```
 
 **Key Principles:**
 - **One folder per tool**: Each tool gets its own subdirectory under `src/tools/`
 - **Separate models from logic**: Data classes go in `models.py`, business logic in `tools.py`
-- **Group mappers in subdirectory**: Keep parsers and serializers organized together in `mappers/`
-- **Separate inbound from outbound mapping**: 
+- **Group mappers in subdirectory**: Keep parsers organized in `mappers/`
   - **Parsers** (`mappers/parsers.py`): Convert API responses to domain models (inbound)
-  - **Serializers** (`mappers/serializers.py`): Convert domain models to API requests (outbound)
-  - This separation clarifies data flow and prevents mixing concerns
-- **Document mapper sources**: When creating parsers/serializers, include official API documentation links in the docstring showing where the mapped objects come from (e.g., Microsoft Graph API, REST API endpoints)
-- **Clear naming**: Use `tools.py` for tool functions, not generic names like `calendar.py`
+  - **Serializers** (`mappers/serializers.py`): Convert domain models to API requests (outbound, when needed)
+- **Document mapper sources**: Include official API documentation links in docstrings (e.g., HN API, llama.cpp endpoints)
+- **Clear naming**: Use `tools.py` for tool functions, not generic names
 - **Clear exports**: Package `__init__.py` exports public API (models, mappers, tools)
 - **Clean imports**: Users import from `src.tools`, not subdirectories
 - **Organized imports**: In `__init__.py` files, group imports by type with comments (models first, then mappers, then tools). Apply the same grouping to `__all__` lists
 
 **Example:**
 ```python
-# tools/teams/models.py
+# tools/hackernews/models.py
+from dataclasses import dataclass
+
 @dataclass
-class OnlineMeeting:
-    id: str
-    subject: str
-    start_time: datetime
-    end_time: datetime
-    join_url: str
-    # ... other fields
+class Story:
+    id: int
+    title: str
+    url: str
+    score: int
+    author: str
+    time: int
+    num_comments: int
+    story_type: str  # "story", "job", "poll", etc.
 
-# tools/teams/tools.py
+@dataclass
+class Comment:
+    id: int
+    author: str
+    text: str
+    time: int
+    parent_id: int
+    children: list["Comment"]
+
+# tools/hackernews/tools.py
 @tool
-def get_online_meetings(...) -> list[OnlineMeeting]:
+def fetch_top_stories(count: int = 10) -> list[Story]:
+    """Fetch the top N stories from Hacker News."""
     # Business logic here
     pass
 
 @tool
-def create_teams_meeting(meeting: OnlineMeeting) -> OnlineMeeting:
+def fetch_comments(story_id: int, max_depth: int = 3) -> list[Comment]:
+    """Fetch the comment tree for a given story."""
     # Business logic here
     pass
 
-# tools/teams/parsers.py (inbound: API → Domain)
-def parse_meeting_from_api_response(meeting_data: dict) -> OnlineMeeting | None:
-    """Parse Microsoft Graph API meeting JSON into an OnlineMeeting object.
+# tools/hackernews/mappers/parsers.py (inbound: HN API → Domain)
+def parse_story_from_api(item_data: dict) -> Story | None:
+    """Parse Hacker News API item JSON into a Story object.
     
     Documentation:
-        OnlineMeeting resource: https://learn.microsoft.com/en-us/graph/api/resources/onlinemeeting
+        HN API items: https://github.com/HackerNews/API#items
     
     Args:
-        meeting_data: Dictionary containing meeting data from Microsoft Graph API.
+        item_data: Dictionary from the HN API /v0/item/{id}.json endpoint.
         
     Returns:
-        OnlineMeeting object if parsing succeeds, None otherwise.
+        Story object if the item is a story, None otherwise.
     """
     # Parser implementation
     pass
 
-# tools/teams/serializers.py (outbound: Domain → API)
-def map_meeting_to_api_request(meeting: OnlineMeeting) -> dict:
-    """Convert an OnlineMeeting object to Microsoft Graph API request format.
+def parse_comment_from_api(item_data: dict) -> Comment | None:
+    """Parse Hacker News API item JSON into a Comment object.
     
     Documentation:
-        Create onlineMeeting: https://learn.microsoft.com/en-us/graph/api/application-post-onlinemeetings
-    
-    Args:
-        meeting: OnlineMeeting object containing meeting details.
-        
-    Returns:
-        Dictionary in the format expected by Microsoft Graph API.
+        HN API items: https://github.com/HackerNews/API#items
     """
-    # Serializer implementation
+    # Parser implementation
     pass
 
-# tools/teams/__init__.py
-"""Teams tool package."""
+# tools/hackernews/__init__.py
+"""Hacker News API tool package."""
 
 # Models
-from .models import OnlineMeeting, MeetingParticipant
+from .models import Story, Comment
 
 # Parsers (inbound)
-from .parsers import parse_meeting_from_api_response
-
-# Serializers (outbound)
-from .serializers import map_meeting_to_api_request
+from .mappers.parsers import parse_story_from_api, parse_comment_from_api
 
 # Tools
-from .tools import get_online_meetings, create_teams_meeting
+from .tools import fetch_top_stories, fetch_comments
 
 __all__ = [
     # Models
-    "OnlineMeeting",
-    "MeetingParticipant",
+    "Story",
+    "Comment",
     # Parsers (inbound)
-    "parse_meeting_from_api_response",
-    # Serializers (outbound)
-    "map_meeting_to_api_request",
+    "parse_story_from_api",
+    "parse_comment_from_api",
     # Tools
-    "get_online_meetings",
-    "create_teams_meeting",
+    "fetch_top_stories",
+    "fetch_comments",
 ]
 
 # tools/__init__.py
-from .teams import get_online_meetings, create_teams_meeting, OnlineMeeting
+from .hackernews import fetch_top_stories, fetch_comments, Story, Comment
+from .scraper import scrape_article, ArticleContent
+from .summarizer import summarize_article, summarize_comments
+from .scriptwriter import generate_story_script, generate_roundup_script
+from .tts import generate_audio
 
-__all__ = ["get_online_meetings", "create_teams_meeting", "OnlineMeeting"]
+__all__ = [
+    "fetch_top_stories", "fetch_comments", "Story", "Comment",
+    "scrape_article", "ArticleContent",
+    "summarize_article", "summarize_comments",
+    "generate_story_script", "generate_roundup_script",
+    "generate_audio",
+]
 ```
 
 #### Mocking Tools for Testing and Development
@@ -158,72 +174,76 @@ __all__ = ["get_online_meetings", "create_teams_meeting", "OnlineMeeting"]
 **Tools that interact with external APIs should support mocking to enable testing and development without authentication or API calls.**
 
 **Naming Convention:**
-- Use `MOCK_{TOOL_CATEGORY}_TOOLS` environment variable (e.g., `MOCK_TEAMS_TOOLS`, `MOCK_CALENDAR_TOOLS`)
+- Use `MOCK_{TOOL_CATEGORY}_TOOLS` environment variable (e.g., `MOCK_HACKERNEWS_TOOLS`, `MOCK_SCRAPER_TOOLS`)
 - Default to `false` for production behavior
 - Set to `true` to enable mocking
 
 **When to Add Mock Support:**
-- ✅ Tools that require authentication (OAuth, API keys)
-- ✅ Tools that call external APIs (Microsoft Graph, REST services)
+- ✅ Tools that call external APIs (Hacker News API, web scraping)
 - ✅ Tools used in examples or demonstrations
+- ✅ Tools that call LLM endpoints (summarizer, scriptwriter, TTS)
 - ✅ Tools that may hit rate limits or cost money
 
 **Implementation Pattern:**
 
 ```python
-# tools/teams/tools.py
+# tools/hackernews/tools.py
 import os
-from datetime import datetime, timedelta
 
-def _generate_mock_meetings(max_results: int = 50) -> list[OnlineMeeting]:
-    """Generate mock online meetings for testing purposes.
+def _generate_mock_stories(count: int = 10) -> list[Story]:
+    """Generate mock HN stories for testing purposes.
     
-    This function creates realistic mock OnlineMeeting objects without making
-    API calls. Used when MOCK_TEAMS_TOOLS environment variable is set to true.
+    Creates realistic mock Story objects without making API calls.
+    Used when MOCK_HACKERNEWS_TOOLS environment variable is set to true.
     
     Args:
-        max_results: Number of mock meetings to generate.
+        count: Number of mock stories to generate.
         
     Returns:
-        List of mock OnlineMeeting objects.
+        List of mock Story objects.
     """
-    # Create realistic mock data with proper structure
-    mock_meetings = []
-    base_time = datetime.now()
+    mock_stories = []
     
-    # Generate varied, realistic data
-    for i in range(max_results):
-        meeting = OnlineMeeting(
-            id=f"mock-meeting-{i+1}",
-            subject=f"Team Meeting #{i+1}",
-            start_time=base_time + timedelta(hours=i * 3),
-            end_time=base_time + timedelta(hours=i * 3, minutes=30),
-            join_url=f"https://example.com/mock/{i+1}",
-            # ... populate all required and optional fields
+    mock_titles = [
+        "Show HN: I built a Rust compiler in Python",
+        "Why SQLite is the most deployed database",
+        "The state of WebAssembly in 2026",
+        "Apple releases M5 chip with neural engine improvements",
+        "How we scaled our startup to 1M users with zero downtime",
+    ]
+    
+    for i in range(count):
+        story = Story(
+            id=40000000 + i,
+            title=mock_titles[i % len(mock_titles)],
+            url=f"https://example.com/article/{i+1}",
+            score=500 - (i * 30),
+            author=f"user_{i+1}",
+            time=1700000000 + (i * 3600),
+            num_comments=100 - (i * 5),
+            story_type="story",
         )
-        mock_meetings.append(meeting)
+        mock_stories.append(story)
     
-    return mock_meetings
+    return mock_stories
 
 
 @tool
-def get_online_meetings(max_results: int = 50) -> list[OnlineMeeting]:
-    """Get online meetings from Microsoft Teams.
+def fetch_top_stories(count: int = 10) -> list[Story]:
+    """Fetch top stories from Hacker News.
     
-    Returns mock data if MOCK_TEAMS_TOOLS=true, otherwise calls real API.
+    Returns mock data if MOCK_HACKERNEWS_TOOLS=true, otherwise calls real API.
     """
-    # Validate parameters first
-    if max_results < 1 or max_results > 250:
-        raise ValueError("max_results must be between 1 and 250")
+    if count < 1 or count > 500:
+        raise ValueError("count must be between 1 and 500")
     
-    # Check if mocking is enabled
-    mock_enabled = os.getenv("MOCK_TEAMS_TOOLS", "false").lower() == "true"
+    mock_enabled = os.getenv("MOCK_HACKERNEWS_TOOLS", "false").lower() == "true"
     if mock_enabled:
-        return _generate_mock_meetings(max_results)
+        return _generate_mock_stories(count)
     
-    # Real API implementation
-    access_token = _get_access_token()
-    # ... make API calls ...
+    # Real HN API implementation
+    # GET https://hacker-news.firebaseio.com/v0/topstories.json
+    # ...
 ```
 
 **Environment Variable Setup:**
@@ -231,7 +251,8 @@ def get_online_meetings(max_results: int = 50) -> list[OnlineMeeting]:
 ```bash
 # .env.example
 # Mock settings (optional - for testing without API calls)
-MOCK_TEAMS_TOOLS=false  # Set to true to use mock data instead of real Teams API calls
+MOCK_HACKERNEWS_TOOLS=false  # Set to true to use mock HN data
+MOCK_SCRAPER_TOOLS=false     # Set to true to use mock article content
 ```
 
 **Key Principles:**
@@ -241,54 +262,43 @@ MOCK_TEAMS_TOOLS=false  # Set to true to use mock data instead of real Teams API
 - **Document clearly**: Explain when/why to use mocking in tool docstrings
 - **Default to production**: Always default to `false` (real API calls)
 
-#### Example Agent Integration
+#### Agent Integration
 
-**All new tools MUST be integrated into their corresponding example agent file with example queries.**
+**All new tools MUST be integrated into the appropriate agent that uses them.**
 
 **Purpose:**
-- Demonstrate tool usage in a realistic agent workflow
-- Provide working examples for users unfamiliar with the tool
-- Validate that tools work correctly with LangGraph agents
-- Serve as living documentation and testing
+- Ensure tools are properly wired into the pipeline
+- Validate that tools work correctly within their LangGraph agent
+- Serve as living documentation
 
 **Requirements:**
-1. **Add tool to agent's tools list**
-   - Import the new tool in the example agent file (e.g., `examples/teams_agent.py`)
-   - Add it to the tools list bound to the LLM
+1. **Add tool to the correct agent**
+   - Import the new tool in the corresponding agent file
+   - Add it to the agent's graph nodes or tool list
 
-2. **Add example queries**
-   - Add 2-3 example queries demonstrating the new tool
-   - Queries should show different use cases or parameters
-   - Use natural language that an end user would actually type
-   - Group queries by category using the `QueryItem` dataclass pattern
+2. **Test the integration**
+   - Add unit tests for the new tool's node
+   - Add integration tests validating tool → agent → pipeline flow
 
 **Example:**
 
 ```python
-# examples/teams_agent.py
+# src/agents/content_agent.py
 
-from src.tools import get_online_meetings, get_meeting_transcript, create_teams_meeting
+from src.tools import fetch_top_stories, fetch_comments, scrape_article
 
-def create_teams_agent(...):
-    # Add new tool to the tools list
-    tools = [get_online_meetings, get_meeting_transcript, create_teams_meeting]
+def create_content_agent(...):
+    # Wire data collection tools into the agent graph
+    tools = [fetch_top_stories, fetch_comments, scrape_article]
     llm_with_tools = llm.bind_tools(tools)
     # ... rest of agent setup
-
-# Add example queries for the new tool
-QueryItem(
-    "Creating Meetings",
-    "Create a Teams meeting for tomorrow at 2pm titled 'Project Review' that lasts 1 hour"
-),
-QueryItem(
-    "Creating Meetings",
-    "Schedule a Teams meeting called 'Team Standup' for next Monday at 10am for 30 minutes"
-),
 ```
 
-**Existing Example Agents:**
-- `examples/calendar_agent.py` - For Outlook calendar tools
-- `examples/teams_agent.py` - For Microsoft Teams tools
+**Project Agents:**
+- `src/agents/content_agent.py` — Uses `hackernews/` and `scraper/` tools
+- `src/agents/podcast_agent.py` — Uses `summarizer/` and `scriptwriter/` tools
+- `src/agents/audio_agent.py` — Uses `tts/` tool
+- `src/agents/pipeline_agent.py` — Orchestrates all sub-agents
 
 ### 4. Tool Design Principles
 
@@ -299,36 +309,29 @@ QueryItem(
 ❌ **Bad**: Multiple primitive parameters and primitive return values
 ```python
 @tool
-def create_calendar_event(
-    user_email: str,
-    subject: str,
-    start_time: str,  # String parsing required
-    end_time: str,
-    attendees: list[str],  # Just emails, no names
-    location: str | None = None,
-    is_all_day: bool = False
-) -> str:  # Returns only event ID
-    """Creates event and returns ID."""
+def fetch_story(
+    story_id: int,
+) -> dict:  # Returns raw dict — no structure, no type safety
+    """Fetches story and returns raw data."""
     # Implementation...
-    return event_id
+    return raw_data
 ```
 
 ✅ **Good**: Domain objects for both input and output
 ```python
 @tool
-def create_calendar_event(
-    user_email: str,
-    event: CalendarEvent  # Rich object with all event details
-) -> CalendarEvent:  # Returns full event object
-    """Creates event and returns complete event details."""
+def fetch_story(
+    story_id: int,
+) -> Story:  # Returns full Story object
+    """Fetches story and returns complete story details."""
     # Implementation...
-    return created_event
+    return story
 ```
 
 **Benefits:**
 
-1. **Richer Information**: Return complete objects instead of just IDs or status codes
-   - Agents get immediate access to all created resource details
+1. **Richer Information**: Return complete objects instead of just IDs or raw dicts
+   - Agents get immediate access to all story/script/audio details
    - No need for follow-up calls to fetch full object
    - Better context for decision-making
 
@@ -338,9 +341,9 @@ def create_calendar_event(
    - Clear expectations for data structure
 
 3. **Consistency**: Similar operations use similar interfaces
-   - `read_calendar_event()` returns `CalendarEvent`
-   - `create_calendar_event()` returns `CalendarEvent`
-   - `update_calendar_event()` accepts and returns `CalendarEvent`
+   - `fetch_top_stories()` returns `list[Story]`
+   - `scrape_article()` returns `ArticleContent`
+   - `generate_story_script()` returns `PodcastScript`
 
 4. **Extensibility**: Easy to add fields without breaking API
    - Add new fields to dataclass
@@ -353,12 +356,12 @@ def create_calendar_event(
    - Easier to understand and maintain
 
 **When to Use Objects:**
-- ✅ Complex data with multiple related fields (events, emails, documents)
-- ✅ Create/read/update operations that work with entities
+- ✅ Complex data with multiple related fields (stories, scripts, audio files)
+- ✅ Data flowing through the pipeline between agents
 - ✅ When you need to return more than just success/failure
 
 **When Primitives Are OK:**
-- ✅ Simple operations with 1-2 parameters (e.g., `delete_event(event_id: str)`)
+- ✅ Simple operations with 1-2 parameters (e.g., `fetch_story(story_id: int)`)
 - ✅ Boolean flags or enum values
 - ✅ Configuration settings
 
@@ -366,17 +369,25 @@ def create_calendar_event(
 ```python
 from typing import Annotated, TypedDict
 from langgraph.graph.message import add_messages
+from src.tools.hackernews.models import Story, Comment
+from src.tools.scraper.models import ArticleContent
+from src.tools.scriptwriter.models import PodcastScript
+from src.tools.tts.models import AudioFile
 
-class AgentState(TypedDict):
-    """Always document state fields."""
+class PipelineState(TypedDict):
+    """State for the full weekly podcast pipeline."""
     messages: Annotated[list, add_messages]  # Use reducers for lists
-    context: str                              # Additional context
+    stories: list[Story]                      # Top 10 HN stories
+    articles: list[ArticleContent]            # Scraped article content
+    comments: dict[int, list[Comment]]        # Comments keyed by story ID
+    scripts: list[PodcastScript]              # Generated podcast scripts (10 per-story + 1 roundup)
+    audio_files: list[AudioFile]              # Generated audio files
     step_count: int                           # Track iterations
 ```
 
-### 5. Node Implementation
+### 6. Node Implementation
 ```python
-def node_function(state: AgentState) -> dict:
+def fetch_stories_node(state: PipelineState) -> dict:
     """
     Nodes should:
     - Accept state as input
@@ -384,33 +395,33 @@ def node_function(state: AgentState) -> dict:
     - Handle errors gracefully
     - Be pure functions when possible
     """
-    # Process state
-    result = process(state["messages"])
+    stories = fetch_top_stories(count=10)
+    # Filter out job postings
+    stories = [s for s in stories if s.story_type != "job"]
     
     # Return only changed fields
-    return {"messages": [result]}
+    return {"stories": stories}
 ```
 
-### 6. Graph Construction
+### 7. Graph Construction
 ```python
 from langgraph.graph import StateGraph, END
 
-def create_agent() -> CompiledGraph:
-    graph = StateGraph(AgentState)
+def create_content_agent() -> CompiledGraph:
+    graph = StateGraph(ContentState)
     
     # Add nodes
-    graph.add_node("process", process_node)
-    graph.add_node("decide", decision_node)
+    graph.add_node("fetch_stories", fetch_stories_node)
+    graph.add_node("scrape_articles", scrape_articles_node)
+    graph.add_node("fetch_comments", fetch_comments_node)
     
     # Set entry point
-    graph.set_entry_point("process")
+    graph.set_entry_point("fetch_stories")
     
     # Add edges
-    graph.add_conditional_edges(
-        "process",
-        routing_function,
-        {"continue": "decide", "end": END}
-    )
+    graph.add_edge("fetch_stories", "scrape_articles")
+    graph.add_edge("scrape_articles", "fetch_comments")
+    graph.add_edge("fetch_comments", END)
     
     return graph.compile()
 ```
@@ -450,7 +461,7 @@ def create_agent() -> CompiledGraph:
 | Target | Description |
 |--------|-------------|
 | `make help` | Show all available targets (default) |
-| `make install` | Install project in editable mode with dev dependencies |
+| `make venv` | Create virtual environment and install dependencies |
 | `make lint` | Run ruff linter |
 | `make format` | Format code with black |
 | `make format-check` | Check formatting without modifying |
@@ -458,16 +469,12 @@ def create_agent() -> CompiledGraph:
 | `make test` | Run all tests |
 | `make test-unit` | Run unit tests only |
 | `make test-verbose` | Run all tests with verbose output |
-| `make check` | Run all quality checks (lint + format-check + type-check) |
+| `make check` | Run all quality checks (lint + format-check + type-check + test) |
 | `make clean` | Remove generated files and caches |
-| `make docker-up` | Start memory services (PostgreSQL + ChromaDB) |
-| `make docker-down` | Stop memory services |
-| `make docker-logs` | Follow memory services logs |
 
 **When to use:**
 - ✅ Running tests → `make test` or `make test-unit`
 - ✅ Checking code quality → `make check`
-- ✅ Starting memory services → `make docker-up`
 
 > [!IMPORTANT]
 > **Before every commit**, you MUST run the following commands and ensure they pass:
@@ -492,17 +499,25 @@ def create_agent() -> CompiledGraph:
 
 ### Environment Variables
 ```bash
-# Required
-GOOGLE_API_KEY=           # Default LLM provider (Gemini)
+# Required — Local LLM (Qwen3.5 via llama.cpp)
+LLAMA_CPP_ENDPOINT=http://localhost:8080  # llama.cpp server URL
+
+# Required — TTS (to be decided after spike)
+TTS_ENDPOINT=                             # TTS model endpoint
+
+# Application Settings
+TOP_STORIES_COUNT=10                      # Number of HN stories to process
+OUTPUT_DIR=./output                       # Where generated audio files are saved
+LOG_LEVEL=INFO
 
 # Optional - Tracing
 LANGCHAIN_TRACING_V2=true
 LANGCHAIN_API_KEY=
-LANGCHAIN_PROJECT=
+LANGCHAIN_PROJECT=hackernews-podcast-agent
 
-# Optional - Other providers
-OPENAI_API_KEY=
-ANTHROPIC_API_KEY=
+# Mock settings (for testing without external calls)
+MOCK_HACKERNEWS_TOOLS=false
+MOCK_SCRAPER_TOOLS=false
 ```
 
 ---
@@ -511,7 +526,7 @@ ANTHROPIC_API_KEY=
 
 ### ReAct Pattern (Reasoning + Acting)
 ```python
-def should_continue(state: AgentState) -> str:
+def should_continue(state: PipelineState) -> str:
     last_message = state["messages"][-1]
     if hasattr(last_message, "tool_calls") and last_message.tool_calls:
         return "tools"
@@ -528,13 +543,22 @@ checkpointer = MemorySaver()
 graph = graph.compile(checkpointer=checkpointer, interrupt_before=["sensitive_action"])
 ```
 
-### Multi-Agent Collaboration
+### Multi-Agent Pipeline (This Project's Pattern)
 ```python
-# Supervisor pattern
-def supervisor_node(state: AgentState) -> dict:
-    # Route to appropriate specialist agent
-    next_agent = determine_next_agent(state)
-    return {"next": next_agent}
+# Pipeline orchestrator — chains sub-agents sequentially
+def create_pipeline_agent() -> CompiledGraph:
+    graph = StateGraph(PipelineState)
+    
+    graph.add_node("collect_content", content_agent_node)   # Fetch stories + scrape + comments
+    graph.add_node("generate_podcasts", podcast_agent_node)  # Summarize + generate scripts
+    graph.add_node("generate_audio", audio_agent_node)       # TTS conversion
+    
+    graph.set_entry_point("collect_content")
+    graph.add_edge("collect_content", "generate_podcasts")
+    graph.add_edge("generate_podcasts", "generate_audio")
+    graph.add_edge("generate_audio", END)
+    
+    return graph.compile()
 ```
 
 ---
