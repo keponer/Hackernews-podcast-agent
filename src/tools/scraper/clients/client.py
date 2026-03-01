@@ -24,6 +24,10 @@ def get_client() -> ScraperClient:
     from src.config.settings import settings
 
     if settings.MOCK_SCRAPER_TOOLS:
-        raise NotImplementedError("Mock client not implemented yet")
+        from src.tools.scraper.clients.mock_client import ScraperMockClient
 
-    raise NotImplementedError("Real client not implemented yet")
+        return ScraperMockClient()
+
+    from src.tools.scraper.clients.real_client import ScraperRealClient
+
+    return ScraperRealClient()
