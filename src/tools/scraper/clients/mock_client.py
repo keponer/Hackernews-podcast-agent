@@ -1,5 +1,8 @@
 from src.tools.scraper.clients.client import ScraperClient
 from src.tools.scraper.models import ArticleContent
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class ScraperMockClient(ScraperClient):
@@ -7,11 +10,16 @@ class ScraperMockClient(ScraperClient):
 
     def scrape(self, url: str) -> ArticleContent:
         if "paywall" in url:
+            logger.debug("MockClient: returning paywall error for %s", url)
             return ArticleContent(url=url, error="Paywall detected")
         if "pdf" in url:
+            logger.debug("MockClient: returning PDF error for %s", url)
             return ArticleContent(url=url, error="URL points to a PDF file")
         if "error" in url:
+            logger.debug("MockClient: returning fetch error for %s", url)
             return ArticleContent(url=url, error="Failed to fetch URL")
+
+        logger.debug("MockClient: returning mock article for %s", url)
 
         return ArticleContent(
             url=url,

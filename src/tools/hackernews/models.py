@@ -10,12 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class Story(BaseModel):
     """Domain model for a Hacker News story.
 
-    Parses directly from the HN API item JSON via `Story.model_validate(data)`.
-    Field aliases map HN API names to clean domain names:
-      - ``by``          → ``author``
-      - ``descendants`` → ``num_comments``
-      - ``type``        → ``story_type``
-
     Documentation:
         HN API items: https://github.com/HackerNews/API#items
     """
@@ -43,11 +37,6 @@ class Story(BaseModel):
 
 class Comment(BaseModel):
     """Domain model for a Hacker News comment.
-
-    Parses directly from the HN API item JSON via `Comment.model_validate(data)`.
-    Field aliases map HN API names to clean domain names:
-      - ``by``     → ``author``
-      - ``parent`` → ``parent_id``
 
     Documentation:
         HN API items: https://github.com/HackerNews/API#items

@@ -14,6 +14,9 @@ from langchain_core.tools import tool
 
 from src.tools.hackernews.clients.client import get_client
 from src.tools.hackernews.models import Comment, Story
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 @tool
@@ -37,8 +40,10 @@ def fetch_top_stories(count: int = 10) -> list[Story]:
         requests.HTTPError: If the HN API is unreachable (real mode only).
     """
     if not 1 <= count <= 500:
+        logger.error("fetch_top_stories called with invalid count: %d", count)
         raise ValueError(f"count must be between 1 and 500, got {count}")
 
+    logger.info("Fetching %d top stories from Hacker News", count)
     client = get_client()
     return client.fetch_top_stories(count)
 
@@ -57,8 +62,10 @@ def fetch_weekly_stories(count: int = 10) -> list[Story]:
         List of Story objects, job postings filtered out, sorted by score.
     """
     if not 1 <= count <= 500:
+        logger.error("fetch_weekly_stories called with invalid count: %d", count)
         raise ValueError(f"count must be between 1 and 500, got {count}")
 
+    logger.info("Fetching %d weekly stories from Hacker News", count)
     client = get_client()
     return client.fetch_weekly_stories(count)
 
@@ -78,6 +85,7 @@ def fetch_story(story_id: int) -> Story | None:
     Returns:
         Story object, or None if the item is unavailable/deleted/dead.
     """
+    logger.info("Fetching story details for ID: %d", story_id)
     client = get_client()
     return client.fetch_story(story_id)
 
@@ -103,7 +111,11 @@ def fetch_comments(story_id: int, max_depth: int = 3) -> list[Comment]:
         ValueError: If ``max_depth`` is less than 1.
     """
     if max_depth < 1:
+        logger.error("fetch_comments called with invalid max_depth: %d", max_depth)
         raise ValueError(f"max_depth must be >= 1, got {max_depth}")
 
+    logger.info(
+        "Fetching comment tree for story %d (max depth: %d)", story_id, max_depth
+    )
     client = get_client()
     return client.fetch_comments(story_id, max_depth)
