@@ -100,12 +100,13 @@ flowchart LR
 
 ### Phase 1 — Data Collection
 
-- [ ] Hacker News API integration (`src/tools/hackernews/`)
-  - [ ] Fetch top stories list
-  - [ ] Fetch story details (title, URL, score, author)
-  - [ ] Fetch comment trees per story
-  - [ ] Models: `Story`, `Comment`
-  - [ ] Unit tests
+- [x] Hacker News API integration (`src/tools/hackernews/`)
+  - [x] Fetch top stories list
+  - [x] Fetch story details (title, URL, score, author)
+  - [x] Fetch comment trees per story
+  - [x] Fetch weekly top stories
+  - [x] Models: `Story`, `Comment`
+  - [x] Unit tests
 - [ ] Web scraper for source articles (`src/tools/scraper/`)
   - [ ] Extract article text from URLs
   - [ ] Handle edge cases (paywalls, PDFs, dead links)
