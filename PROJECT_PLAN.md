@@ -1,0 +1,176 @@
+# HackerNews Podcast Agent — Project Purpose & Plan
+
+## Purpose
+
+This project creates an **automated weekly podcast generator** powered by AI. Every week, a Python script:
+
+1. **Fetches the Top 10 stories** from Hacker News via its public API
+2. **Reads and processes** each story's source content and community comments
+3. **Summarizes** the information using a local LLM
+4. **Generates podcast scripts** — both a weekly roundup and individual deep-dives
+5. **Converts scripts to audio** using a Text-to-Speech (TTS) LLM
+
+The end result is **11 audio files per week**: one summary episode covering all 10 stories, plus one dedicated episode per story.
+
+---
+
+## High-Level Architecture
+
+```mermaid
+flowchart LR
+    A[Hacker News API] --> B[Fetch Top 10 Stories]
+    B --> C[Read Source & Comments]
+    C --> D[Local LLM — Summarize & Script]
+    D --> E1[Weekly Roundup Script]
+    D --> E2[Per-Story Scripts x10]
+    E1 --> F[TTS LLM — Audio Generation]
+    E2 --> F
+    F --> G[11 Podcast Audio Files]
+```
+
+---
+
+## Pipeline Stages
+
+### Stage 1 — Data Collection
+
+| Step | Description |
+|------|-------------|
+| 1.1  | Connect to the [Hacker News API](https://github.com/HackerNews/API) |
+| 1.2  | Retrieve the current Top Stories and select the top 10 |
+| 1.3  | For each story, fetch metadata (title, URL, score, author, time) |
+| 1.4  | For each story, fetch the comment tree (top-level + nested) |
+| 1.5  | For each story, scrape/read the source article content |
+
+### Stage 2 — Content Processing (Local LLM)
+
+| Step | Description |
+|------|-------------|
+| 2.1  | Summarize each source article into key points |
+| 2.2  | Summarize and distill the most insightful comments per story |
+| 2.3  | Generate a **per-story podcast script** (conversational dialog, ~5-10 min each) |
+| 2.4  | Generate a **weekly roundup podcast script** (overview of all 10 stories, ~15-20 min) |
+
+### Stage 3 — Audio Generation (TTS LLM)
+
+| Step | Description |
+|------|-------------|
+| 3.1  | Convert each per-story script to audio (10 episodes) |
+| 3.2  | Convert the weekly roundup script to audio (1 episode) |
+| 3.3  | Save all audio files with proper naming and metadata |
+
+---
+
+## Technical Components
+
+### Tools (under `src/tools/`)
+
+| Tool | Purpose |
+|------|---------|
+| `hackernews/` | Fetch top stories, story details, and comments from the HN API |
+| `scraper/` | Read and extract article content from source URLs |
+| `summarizer/` | Summarize articles and comments using local LLM |
+| `scriptwriter/` | Generate podcast dialog scripts using local LLM |
+| `tts/` | Convert scripts to audio using a TTS-specialized LLM |
+
+### Agents (under `src/agents/`)
+
+| Agent | Purpose |
+|-------|---------|
+| `pipeline_agent` | Orchestrates the full weekly pipeline end-to-end |
+| `content_agent` | Handles data collection (fetch stories, scrape sources, fetch comments) |
+| `podcast_agent` | Handles content processing (summarization + script generation) |
+| `audio_agent` | Handles TTS conversion and audio file output |
+
+### Configuration (under `src/config/`)
+
+| Setting | Description |
+|---------|-------------|
+| `TOP_STORIES_COUNT` | Number of top stories to process (default: 10) |
+| `LOCAL_LLM_ENDPOINT` | URL/config for the local LLM (summarization + scripting) |
+| `TTS_LLM_ENDPOINT` | URL/config for the TTS LLM |
+| `OUTPUT_DIR` | Directory where generated audio files are saved |
+| `PODCAST_STYLE` | Prompt style for script generation (conversational, formal, etc.) |
+
+---
+
+## To-Do List
+
+> This list will evolve as we discover challenges and new requirements.
+
+### Phase 1 — Data Collection
+
+- [ ] Hacker News API integration (`src/tools/hackernews/`)
+  - [ ] Fetch top stories list
+  - [ ] Fetch story details (title, URL, score, author)
+  - [ ] Fetch comment trees per story
+  - [ ] Models: `Story`, `Comment`
+  - [ ] Unit tests
+- [ ] Web scraper for source articles (`src/tools/scraper/`)
+  - [ ] Extract article text from URLs
+  - [ ] Handle edge cases (paywalls, PDFs, dead links)
+  - [ ] Model: `ArticleContent`
+  - [ ] Unit tests
+
+### Phase 2 — Content Processing (Local LLM)
+
+- [ ] Local LLM setup and configuration
+  - [ ] Choose and configure LLM provider (Ollama, etc.)
+  - [ ] Add settings to `src/config/settings.py`
+- [ ] Summarizer tool (`src/tools/summarizer/`)
+  - [ ] Summarize articles
+  - [ ] Summarize/distill comments
+  - [ ] Prompt templates (`src/prompts/summarizer.py`)
+  - [ ] Unit tests
+- [ ] Podcast script writer (`src/tools/scriptwriter/`)
+  - [ ] Generate per-story dialog scripts (×10)
+  - [ ] Generate weekly roundup script (×1)
+  - [ ] Prompt templates (`src/prompts/scriptwriter.py`)
+  - [ ] Unit tests
+
+### Phase 3 — Audio Generation (TTS LLM)
+
+- [ ] TTS integration (`src/tools/tts/`)
+  - [ ] Choose and configure TTS provider
+  - [ ] Convert scripts → audio files
+  - [ ] Naming and metadata for output files
+  - [ ] Unit tests
+
+### Phase 4 — Agents & Orchestration
+
+- [ ] Content collection agent (`src/agents/content_agent.py`)
+- [ ] Podcast generation agent (`src/agents/podcast_agent.py`)
+- [ ] Audio generation agent (`src/agents/audio_agent.py`)
+- [ ] Pipeline orchestrator agent (`src/agents/pipeline_agent.py`)
+- [ ] Integration tests for the full pipeline
+
+### Phase 5 — Runner & Delivery
+
+- [ ] CLI entry point (`src/main.py`)
+- [ ] Finalize configuration and `.env.example`
+- [ ] Update `README.md` with usage & scheduling instructions
+- [ ] Set up weekly scheduling (cron or equivalent)
+
+### Spikes & Research
+
+- [ ] **Spike: TTS model selection** — Evaluate local TTS models and pick one
+- [ ] **Spike: Audio output format** — Decide on MP3, WAV, or another format
+- [ ] **Spike: Scheduling strategy** — Decide between built-in scheduling vs external cron
+- [ ] **Spike: Dual-host podcast format** — After single narrator works, explore 2-host dialog
+
+### Discovered Issues & Extras
+
+> _Add items here as they come up during development._
+
+---
+
+## Decisions
+
+| # | Topic | Decision |
+|---|-------|----------|
+| 1 | **Local LLM** | **Qwen3.5** via **llama.cpp** for summarization and script generation |
+| 2 | **TTS** | Local model — **to be spiked** (model selection pending) |
+| 3 | **Podcast format** | **Single narrator** initially; extend to 2 hosts later |
+| 4 | **Audio format** | **To be spiked** |
+| 5 | **Scheduling** | **To be spiked** |
+| 6 | **Story filtering** | By **score/ranking**, skip job postings; extensible filter system for future skip rules |
