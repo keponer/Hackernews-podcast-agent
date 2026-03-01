@@ -54,7 +54,7 @@ The project uses a `Makefile` to standardize development tasks:
 ## Project Structure
 
 ```
-src/hackernews_podcast_agent/
+src/
 ├── agents/            # LangGraph agent implementations
 │   └── base.py        # Shared agent state and base classes
 ├── tools/             # Custom tools for scraping and processing
