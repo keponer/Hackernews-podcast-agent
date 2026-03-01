@@ -40,94 +40,92 @@ src/
 
 ### 3. Tool Organization Pattern
 
-**Each tool should be organized in its own subdirectory with clear separation of concerns:**
+**Each tool is organized in its own subdirectory. Models use Pydantic `BaseModel` with field aliases so that API JSON is parsed automatically — no separate parsers layer needed.**
 
 ```
 tools/
 ├── __init__.py                    # Export all tools from here
 └── hackernews/                    # Example: Hacker News API tool
-    ├── __init__.py                # Export tool, models, and mappers
-    ├── models.py                  # Data classes (Story, Comment, etc.)
-    ├── mappers/                   # Mapping functions (API ↔ Domain)
-    │   ├── __init__.py            # Export parsers
-    │   └── parsers.py             # Inbound mappers (HN API JSON → Domain)
+    ├── __init__.py                # Export models and tools
+    ├── models.py                  # Pydantic models (Story, Comment, etc.)
     └── tools.py                   # Business logic (fetch_top_stories, fetch_comments)
 ```
 
 **Key Principles:**
 - **One folder per tool**: Each tool gets its own subdirectory under `src/tools/`
-- **Separate models from logic**: Data classes go in `models.py`, business logic in `tools.py`
-- **Group mappers in subdirectory**: Keep parsers organized in `mappers/`
-  - **Parsers** (`mappers/parsers.py`): Convert API responses to domain models (inbound)
-  - **Serializers** (`mappers/serializers.py`): Convert domain models to API requests (outbound, when needed)
-- **Document mapper sources**: Include official API documentation links in docstrings (e.g., HN API, llama.cpp endpoints)
-- **Clear naming**: Use `tools.py` for tool functions, not generic names
-- **Clear exports**: Package `__init__.py` exports public API (models, mappers, tools)
+- **Pydantic models**: Use `pydantic.BaseModel` with `Field(alias=...)` to map API fields to clean domain names — no separate parsers needed
+- **`model_validate()`**: Parse API dicts directly with `Story.model_validate(data)` — Pydantic handles type coercion and alias resolution automatically
+- **`model_validator(mode="before")`**: Use to reject invalid items (e.g. deleted/dead HN items) before field validation
+- **Document API sources**: Include official API documentation links in model docstrings
+- **Separate models from logic**: Models in `models.py`, business logic in `tools.py`
+- **Clear exports**: Package `__init__.py` exports public API (models + tools)
 - **Clean imports**: Users import from `src.tools`, not subdirectories
-- **Organized imports**: In `__init__.py` files, group imports by type with comments (models first, then mappers, then tools). Apply the same grouping to `__all__` lists
+- **Organized imports**: In `__init__.py` files, group imports with comments (models first, then tools). Apply the same grouping to `__all__` lists
 
 **Example:**
 ```python
 # tools/hackernews/models.py
-from dataclasses import dataclass
+from pydantic import BaseModel, Field, model_validator, ConfigDict
 
-@dataclass
-class Story:
+class Story(BaseModel):
+    """Domain model for a Hacker News story.
+
+    Documentation:
+        HN API items: https://github.com/HackerNews/API#items
+    """
+    model_config = ConfigDict(populate_by_name=True)
+
     id: int
     title: str
-    url: str
-    score: int
-    author: str
-    time: int
-    num_comments: int
-    story_type: str  # "story", "job", "poll", etc.
+    url: str | None = None
+    author: str | None = Field(None, alias="by")        # HN uses 'by'
+    score: int | None = None
+    time: int | None = None
+    num_comments: int | None = Field(None, alias="descendants")  # HN uses 'descendants'
+    story_type: str = Field("story", alias="type")      # HN uses 'type'
+    text: str | None = None
 
-@dataclass
-class Comment:
+    @model_validator(mode="before")
+    @classmethod
+    def reject_deleted_or_dead(cls, data: dict) -> dict:
+        if data.get("deleted") or data.get("dead"):
+            raise ValueError("Item is deleted or dead")
+        return data
+
+class Comment(BaseModel):
+    """Domain model for a Hacker News comment.
+
+    Documentation:
+        HN API items: https://github.com/HackerNews/API#items
+    """
+    model_config = ConfigDict(populate_by_name=True)
+
     id: int
-    author: str
-    text: str
-    time: int
-    parent_id: int
-    children: list["Comment"]
+    author: str | None = Field(None, alias="by")
+    text: str | None = None
+    time: int | None = None
+    parent_id: int | None = Field(None, alias="parent")
+    children: list["Comment"] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_deleted_or_dead(cls, data: dict) -> dict:
+        if data.get("deleted") or data.get("dead"):
+            raise ValueError("Item is deleted or dead")
+        return data
 
 # tools/hackernews/tools.py
 @tool
 def fetch_top_stories(count: int = 10) -> list[Story]:
     """Fetch the top N stories from Hacker News."""
-    # Business logic here
-    pass
+    # ...
+    return [Story.model_validate(item_data) for item_data in items]
 
 @tool
 def fetch_comments(story_id: int, max_depth: int = 3) -> list[Comment]:
     """Fetch the comment tree for a given story."""
-    # Business logic here
-    pass
-
-# tools/hackernews/mappers/parsers.py (inbound: HN API → Domain)
-def parse_story_from_api(item_data: dict) -> Story | None:
-    """Parse Hacker News API item JSON into a Story object.
-    
-    Documentation:
-        HN API items: https://github.com/HackerNews/API#items
-    
-    Args:
-        item_data: Dictionary from the HN API /v0/item/{id}.json endpoint.
-        
-    Returns:
-        Story object if the item is a story, None otherwise.
-    """
-    # Parser implementation
-    pass
-
-def parse_comment_from_api(item_data: dict) -> Comment | None:
-    """Parse Hacker News API item JSON into a Comment object.
-    
-    Documentation:
-        HN API items: https://github.com/HackerNews/API#items
-    """
-    # Parser implementation
-    pass
+    # ...
+    return [Comment.model_validate(item_data) for item_data in items]
 
 # tools/hackernews/__init__.py
 """Hacker News API tool package."""
@@ -135,33 +133,28 @@ def parse_comment_from_api(item_data: dict) -> Comment | None:
 # Models
 from .models import Story, Comment
 
-# Parsers (inbound)
-from .mappers.parsers import parse_story_from_api, parse_comment_from_api
-
 # Tools
-from .tools import fetch_top_stories, fetch_comments
+from .tools import fetch_top_stories, fetch_story, fetch_comments
 
 __all__ = [
     # Models
     "Story",
     "Comment",
-    # Parsers (inbound)
-    "parse_story_from_api",
-    "parse_comment_from_api",
     # Tools
     "fetch_top_stories",
+    "fetch_story",
     "fetch_comments",
 ]
 
 # tools/__init__.py
-from .hackernews import fetch_top_stories, fetch_comments, Story, Comment
+from .hackernews import fetch_top_stories, fetch_story, fetch_comments, Story, Comment
 from .scraper import scrape_article, ArticleContent
 from .summarizer import summarize_article, summarize_comments
 from .scriptwriter import generate_story_script, generate_roundup_script
 from .tts import generate_audio
 
 __all__ = [
-    "fetch_top_stories", "fetch_comments", "Story", "Comment",
+    "fetch_top_stories", "fetch_story", "fetch_comments", "Story", "Comment",
     "scrape_article", "ArticleContent",
     "summarize_article", "summarize_comments",
     "generate_story_script", "generate_roundup_script",
@@ -369,10 +362,10 @@ def fetch_story(
 ```python
 from typing import Annotated, TypedDict
 from langgraph.graph.message import add_messages
-from src.tools.hackernews.models import Story, Comment
-from src.tools.scraper.models import ArticleContent
-from src.tools.scriptwriter.models import PodcastScript
-from src.tools.tts.models import AudioFile
+from src.tools.hackernews import Story, Comment
+from src.tools.scraper import ArticleContent
+from src.tools.scriptwriter import PodcastScript
+from src.tools.tts import AudioFile
 
 class PipelineState(TypedDict):
     """State for the full weekly podcast pipeline."""
