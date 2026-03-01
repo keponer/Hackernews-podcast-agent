@@ -3,6 +3,9 @@ from bs4 import BeautifulSoup
 
 from src.tools.scraper.clients.client import ScraperClient
 from src.tools.scraper.models import ArticleContent
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class ScraperRealClient(ScraperClient):
@@ -31,13 +34,20 @@ class ScraperRealClient(ScraperClient):
                 "text/html" not in content_type
                 and "application/xhtml+xml" not in content_type
             ):
+                logger.error(
+                    "Scraping %s failed: Unsupported Content-Type: %s",
+                    url,
+                    content_type,
+                )
                 return ArticleContent(
                     url=url, error=f"Unsupported Content-Type: {content_type}"
                 )
 
         except requests.exceptions.Timeout:
+            logger.error("Scraping %s failed: Timeout fetching URL", url)
             return ArticleContent(url=url, error="Timeout fetching URL")
         except requests.exceptions.RequestException as e:
+            logger.error("Scraping %s failed to fetch URL: %s", url, e)
             return ArticleContent(url=url, error=f"Failed to fetch URL: {str(e)}")
 
         soup = BeautifulSoup(response.text, "html.parser")
@@ -54,6 +64,7 @@ class ScraperRealClient(ScraperClient):
         text = "\n\n".join(p.text.strip() for p in paragraphs if p.text.strip())
 
         if not text:
+            logger.error("Scrape %s failed: Could not extract article text", url)
             return ArticleContent(
                 url=url, title=title, error="Could not extract article text"
             )

@@ -1,6 +1,5 @@
 """Real implementation of the Hacker News API client."""
 
-import logging
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -9,8 +8,9 @@ from pydantic import ValidationError
 
 from src.tools.hackernews.clients.client import HackerNewsClient
 from src.tools.hackernews.models import Comment, Story
+from src.utils.logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 _HN_BASE_URL = "https://hacker-news.firebaseio.com/v0"
 _HTTP_TIMEOUT = 10.0
@@ -27,7 +27,7 @@ class HackerNewsRealClient(HackerNewsClient):
             resp.raise_for_status()
             return resp.json()  # type: ignore[no-any-return]
         except Exception as exc:
-            logger.warning("Failed to fetch HN item %d: %s", item_id, exc)
+            logger.error("Failed to fetch HN item %d: %s", item_id, exc)
             return None
 
     def _fetch_story_ids(
@@ -83,7 +83,9 @@ class HackerNewsRealClient(HackerNewsClient):
                         continue
                     try:
                         story = Story.model_validate(data)
-                    except (ValidationError, ValueError):
+                    except (ValidationError, ValueError) as exc:
+                        sid = futures[future]
+                        logger.error("Failed validating story %s: %s", sid, exc)
                         continue
 
                     if story.story_type == "job":
@@ -122,7 +124,9 @@ class HackerNewsRealClient(HackerNewsClient):
                         continue
                     try:
                         story = Story.model_validate(data)
-                    except (ValidationError, ValueError):
+                    except (ValidationError, ValueError) as exc:
+                        sid = futures[future]
+                        logger.error("Failed validating story %s: %s", sid, exc)
                         continue
 
                     # Filter: no jobs, must be <= 7 days old

@@ -1,11 +1,10 @@
 """Mock implementation of the Hacker News API client."""
 
-import logging
-
 from src.tools.hackernews.clients.client import HackerNewsClient
 from src.tools.hackernews.models import Comment, Story
+from src.utils.logger import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class HackerNewsMockClient(HackerNewsClient):

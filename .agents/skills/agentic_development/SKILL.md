@@ -449,6 +449,14 @@ def create_content_agent() -> CompiledGraph:
 - Log errors with context for debugging
 - Define fallback behaviors
 
+### Logging and Traceability
+- **MANDATORY**: Use the centralized logger for all modules to ensure consistent formatting and log levels.
+- Never use `print()` or `import logging; logging.getLogger(__name__)` directly in feature code.
+- Import standard logger: `from src.utils.logger import get_logger`
+- Initialize at module level: `logger = get_logger(__name__)`
+- Log API requests, critical state transitions, and expected errors using standard levels (`debug`, `info`, `warning`, `error`).
+- This allows adjusting verbosity globally via the `LOG_LEVEL` environment variable.
+
 ### Testing
 - Unit test individual nodes in isolation
 - Integration test full graph execution
