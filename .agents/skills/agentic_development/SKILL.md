@@ -48,6 +48,11 @@ tools/
 └── hackernews/                    # Example: Hacker News API tool
     ├── __init__.py                # Export models and tools
     ├── models.py                  # Pydantic models (Story, Comment, etc.)
+    ├── clients/                   # API clients (Interfaces + Implementations)
+    │   ├── __init__.py
+    │   ├── client.py              # Base interface and factory get_client()
+    │   ├── real_client.py         # Live API implementation
+    │   └── mock_client.py         # Stub implementation for testing
     └── tools.py                   # Business logic (fetch_top_stories, fetch_comments)
 ```
 
@@ -164,7 +169,7 @@ __all__ = [
 
 #### Mocking Tools for Testing and Development
 
-**Tools that interact with external APIs should support mocking to enable testing and development without authentication or API calls.**
+**Tools that interact with external APIs should support mocking to enable testing and development without authentication or API calls. To keep code clean, use an interface pattern with separate real and mock implementations.**
 
 **Naming Convention:**
 - Use `MOCK_{TOOL_CATEGORY}_TOOLS` environment variable (e.g., `MOCK_HACKERNEWS_TOOLS`, `MOCK_SCRAPER_TOOLS`)
@@ -177,66 +182,81 @@ __all__ = [
 - ✅ Tools that call LLM endpoints (summarizer, scriptwriter, TTS)
 - ✅ Tools that may hit rate limits or cost money
 
-**Implementation Pattern:**
+**Implementation Pattern (Interface + 2 Implementations):**
+
+1. Define a base abstract class (or Protocol) for the API operations.
+2. Implement a `RealClient` that hits the live API.
+3. Implement a `MockClient` that generates realistic stub data.
+4. Export `@tool` functions that fetch the active client and call its methods.
 
 ```python
-# tools/hackernews/tools.py
-import os
+# tools/hackernews/clients/client.py
+from abc import ABC, abstractmethod
+from src.tools.hackernews.models import Story, Comment
 
-def _generate_mock_stories(count: int = 10) -> list[Story]:
-    """Generate mock HN stories for testing purposes.
+class HackerNewsClient(ABC):
+    """Interface for Hacker News operations."""
+    @abstractmethod
+    def fetch_top_stories(self, count: int) -> list[Story]: ...
     
-    Creates realistic mock Story objects without making API calls.
-    Used when MOCK_HACKERNEWS_TOOLS environment variable is set to true.
+    @abstractmethod
+    def fetch_comments(self, story_id: int, max_depth: int) -> list[Comment]: ...
+
+def get_client() -> HackerNewsClient:
+    """Factory function to get the appropriate client based on environment."""
+    from src.config.settings import settings
     
-    Args:
-        count: Number of mock stories to generate.
+    if settings.MOCK_HACKERNEWS_TOOLS:
+        from src.tools.hackernews.clients.mock_client import HackerNewsMockClient
+        return HackerNewsMockClient()
         
-    Returns:
-        List of mock Story objects.
-    """
-    mock_stories = []
-    
-    mock_titles = [
-        "Show HN: I built a Rust compiler in Python",
-        "Why SQLite is the most deployed database",
-        "The state of WebAssembly in 2026",
-        "Apple releases M5 chip with neural engine improvements",
-        "How we scaled our startup to 1M users with zero downtime",
-    ]
-    
-    for i in range(count):
-        story = Story(
-            id=40000000 + i,
-            title=mock_titles[i % len(mock_titles)],
-            url=f"https://example.com/article/{i+1}",
-            score=500 - (i * 30),
-            author=f"user_{i+1}",
-            time=1700000000 + (i * 3600),
-            num_comments=100 - (i * 5),
-            story_type="story",
-        )
-        mock_stories.append(story)
-    
-    return mock_stories
+    from src.tools.hackernews.clients.real_client import HackerNewsRealClient
+    return HackerNewsRealClient()
 
+# tools/hackernews/clients/real_client.py
+from src.tools.hackernews.clients.client import HackerNewsClient
+from src.tools.hackernews.models import Story, Comment
+
+class HackerNewsRealClient(HackerNewsClient):
+    """Implementation that calls the live HN Firebase API."""
+    def fetch_top_stories(self, count: int) -> list[Story]:
+        # Real HTTP calls here...
+        pass
+        
+    def fetch_comments(self, story_id: int, max_depth: int) -> list[Comment]:
+        # Real HTTP calls here...
+        pass
+
+# tools/hackernews/clients/mock_client.py
+from src.tools.hackernews.clients.client import HackerNewsClient
+from src.tools.hackernews.models import Story, Comment
+
+class HackerNewsMockClient(HackerNewsClient):
+    """Implementation that returns realistic stub data for testing."""
+    def fetch_top_stories(self, count: int) -> list[Story]:
+        # Return generated mock lists here...
+        pass
+        
+    def fetch_comments(self, story_id: int, max_depth: int) -> list[Comment]:
+        # Return generated mock comment trees here...
+        pass
+
+# tools/hackernews/tools.py
+from langchain_core.tools import tool
+from src.tools.hackernews.clients.client import get_client
+from src.tools.hackernews.models import Story, Comment
 
 @tool
 def fetch_top_stories(count: int = 10) -> list[Story]:
-    """Fetch top stories from Hacker News.
-    
-    Returns mock data if MOCK_HACKERNEWS_TOOLS=true, otherwise calls real API.
-    """
-    if count < 1 or count > 500:
-        raise ValueError("count must be between 1 and 500")
-    
-    mock_enabled = os.getenv("MOCK_HACKERNEWS_TOOLS", "false").lower() == "true"
-    if mock_enabled:
-        return _generate_mock_stories(count)
-    
-    # Real HN API implementation
-    # GET https://hacker-news.firebaseio.com/v0/topstories.json
-    # ...
+    """Fetch the top N stories from Hacker News."""
+    client = get_client()
+    return client.fetch_top_stories(count)
+
+@tool
+def fetch_comments(story_id: int, max_depth: int = 3) -> list[Comment]:
+    """Fetch the comment tree for a given story."""
+    client = get_client()
+    return client.fetch_comments(story_id, max_depth)
 ```
 
 **Environment Variable Setup:**
@@ -249,9 +269,9 @@ MOCK_SCRAPER_TOOLS=false     # Set to true to use mock article content
 ```
 
 **Key Principles:**
+- **Separation of concerns**: Real HTTP logic, mock generation, and LangGraph `@tool` decoration are separated
 - **Realistic mock data**: Include all fields that real data would have
-- **Respect parameters**: Mock data should honor function parameters (e.g., `max_results`)
-- **Vary the data**: Create diverse mock data, not identical copies
+- **Respect parameters**: Mock data should honor function parameters (e.g., `count`)
 - **Document clearly**: Explain when/why to use mocking in tool docstrings
 - **Default to production**: Always default to `false` (real API calls)
 
