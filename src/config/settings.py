@@ -1,29 +1,35 @@
-import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Optional
+
 
 class Settings(BaseSettings):
     """Application settings using pydantic-settings."""
-    
-    # API Keys
-    GOOGLE_API_KEY: Optional[str] = None
-    OPENAI_API_KEY: Optional[str] = None
-    ANTHROPIC_API_KEY: Optional[str] = None
-    
-    # LangSmith Tracing
-    LANGCHAIN_TRACING_V2: bool = False
-    LANGCHAIN_API_KEY: Optional[str] = None
-    LANGCHAIN_PROJECT: str = "hackernews-podcast-agent"
-    
+
+    # Local LLM (Qwen3.5 via llama.cpp)
+    LLAMA_CPP_ENDPOINT: str = "http://localhost:8080"
+
+    # TTS (model to be decided after spike)
+    TTS_ENDPOINT: str = ""
+
     # Application Settings
+    TOP_STORIES_COUNT: int = 10
+    OUTPUT_DIR: str = "./output"
     LOG_LEVEL: str = "INFO"
-    MOCK_TOOLS: bool = False
-    
+
+    # Mock settings (for testing without external calls)
+    MOCK_HACKERNEWS_TOOLS: bool = False
+    MOCK_SCRAPER_TOOLS: bool = False
+
+    # Optional — LangSmith Tracing
+    LANGCHAIN_TRACING_V2: bool = False
+    LANGCHAIN_API_KEY: str | None = None
+    LANGCHAIN_PROJECT: str = "hackernews-podcast-agent"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
     )
+
 
 # Global settings instance
 settings = Settings()
