@@ -463,6 +463,12 @@ def create_content_agent() -> CompiledGraph:
 - Mock LLM responses for deterministic tests
 - Test edge cases and error paths
 
+#### Integration Testing Tools
+- **Location**: Place integration tests in `tests/integration/tools/<tool_name>/`.
+- **Annotation**: Use `@pytest.mark.integration` to denote an integration test that hits external/live APIs.
+- **Enforcing Real API Usage**: Tools often have a mock client toggle. Ensure mock behavior is explicitly disabled and the real API is hit by doing an `autouse=True` fixture in the test file that patches `os.environ` and the `settings` object instance.
+- **Execution**: Run all integration tests via the `make test-integration` command.
+
 ### Observability
 - Use LangSmith for tracing (set `LANGCHAIN_TRACING_V2=true`)
 - Add meaningful node names for debugging
@@ -489,6 +495,7 @@ def create_content_agent() -> CompiledGraph:
 | `make type-check` | Run mypy type checking |
 | `make test` | Run all tests |
 | `make test-unit` | Run unit tests only |
+| `make test-integration` | Run integration tests |
 | `make test-verbose` | Run all tests with verbose output |
 | `make check` | Run all quality checks (lint + format-check + type-check + test) |
 | `make clean` | Remove generated files and caches |
