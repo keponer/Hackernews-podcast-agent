@@ -117,9 +117,9 @@ flowchart LR
 
 ### Phase 2 — Content Processing (Local LLM)
 
-- [/] Local LLM setup and configuration
+- [x] Local LLM setup and configuration
   - [x] Choose and configure LLM provider (Ollama, etc.)
-  - [ ] Add settings to `src/config/settings.py`
+  - [x] Add settings to `src/config/settings.py`
 - [ ] Summarizer tool (`src/tools/summarizer/`)
   - [ ] Summarize articles
   - [ ] Summarize/distill comments
