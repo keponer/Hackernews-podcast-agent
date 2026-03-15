@@ -39,13 +39,23 @@ This project uses **LangGraph** to build a robust, stateful agentic workflow. It
 3. **Configure environment variables**:
    ```bash
    cp .env.example .env
-   # Edit .env with your API keys and READER_URL
+   # Edit .env with your API keys
    ```
 
 4. **Start the Jina AI Reader service**:
    The web scraper tool requires an adapted, locally hosted version of Jina AI Reader to convert URLs to markdown.
    ```bash
    docker run -d -p 3000:3000 -v /tmp:/app/local-storage --name reader-container ghcr.io/intergalacticalvariable/reader:latest
+   ```
+
+5. **Local LLM setup**:
+   To use the local summarization capabilities, configure an OpenAI-compatible endpoint in your `.env` file. You can start a server with [LM Studio](https://lmstudio.ai/) or [llama.cpp](https://github.com/ggerganov/llama.cpp) on localhost.
+   
+   Example configuration using LM Studio (running locally on port 1234):
+   ```bash
+   LOCAL_LLM_API_BASE=http://localhost:1234/v1
+   LOCAL_LLM_API_KEY=lm-studio
+   LOCAL_LLM_MODEL=local-model
    ```
 
 ### Development
