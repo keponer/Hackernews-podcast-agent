@@ -1,0 +1,52 @@
+import requests
+
+from src.config.settings import settings
+from src.tools.scraper.clients.client import ScraperClient
+from src.tools.scraper.models import ArticleContent
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+
+class ScraperReaderClient(ScraperClient):
+    """Implementation for scraping web pages via the Jina AI Reader service."""
+
+    def scrape(self, url: str) -> ArticleContent:
+        if url.lower().endswith(".pdf"):
+            return ArticleContent(url=url, error="URL points to a PDF file")
+
+        # Construct the reader url (e.g., http://localhost:3000/https://google.com)
+        base_url = settings.READER_URL.rstrip("/")
+        reader_url = f"{base_url}/{url}"
+
+        try:
+            headers = {
+                "X-Respond-With": "markdown",
+            }
+            response = requests.get(reader_url, headers=headers, timeout=30)
+            response.raise_for_status()
+
+            text = response.text.strip()
+
+            # Extract title from headers (if provided) or from first markdown header
+            title = response.headers.get("X-Title", "")
+            if not title:
+                for line in text.split("\n"):
+                    if line.startswith("# "):
+                        title = line[2:].strip()
+                        break
+
+            if not text:
+                logger.error("Scrape %s failed: No text extracted from reader", url)
+                return ArticleContent(
+                    url=url, title=title, error="No article text extracted from reader"
+                )
+
+            return ArticleContent(url=url, title=title, text=text)
+
+        except requests.exceptions.Timeout:
+            logger.error("Scraping %s failed: Timeout fetching URL from reader", url)
+            return ArticleContent(url=url, error="Timeout fetching URL")
+        except requests.exceptions.RequestException as e:
+            logger.error("Scraping %s failed to fetch URL from reader: %s", url, e)
+            return ArticleContent(url=url, error=f"Failed to fetch URL: {str(e)}")
