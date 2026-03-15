@@ -9,6 +9,7 @@ help:
 	@echo "  make type-check   - Run mypy type checking"
 	@echo "  make test         - Run all tests"
 	@echo "  make test-unit    - Run unit tests only"
+	@echo "  make test-integration - Run integration tests"
 	@echo "  make test-verbose - Run all tests with verbose output"
 	@echo "  make check        - Run all quality checks (lint + format-check + type-check)"
 	@echo "  make clean        - Remove generated files and caches"
@@ -36,6 +37,9 @@ test:
 
 test-unit:
 	pytest tests/unit
+
+test-integration:
+	pytest tests/integration -v
 
 test-verbose:
 	pytest -v
