@@ -28,6 +28,6 @@ def get_client() -> ScraperClient:
 
         return ScraperMockClient()
 
-    from src.tools.scraper.clients.real_client import ScraperRealClient
+    from src.tools.scraper.clients.reader_client import ScraperReaderClient
 
-    return ScraperRealClient()
+    return ScraperReaderClient()
