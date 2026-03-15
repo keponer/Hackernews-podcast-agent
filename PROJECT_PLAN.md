@@ -145,7 +145,7 @@ flowchart LR
 - [ ] Podcast generation agent (`src/agents/podcast_agent.py`)
 - [ ] Audio generation agent (`src/agents/audio_agent.py`)
 - [ ] Pipeline orchestrator agent (`src/agents/pipeline_agent.py`)
-- [ ] Integration tests for the full pipeline
+- [x] Integration tests for the tools
 
 ### Phase 5 — Runner & Delivery
 
