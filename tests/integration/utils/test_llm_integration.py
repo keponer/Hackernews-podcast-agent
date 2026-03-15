@@ -17,7 +17,7 @@ def test_local_llm_connection() -> None:
     This test hits the actual configured LLAMA_CPP_ENDPOINT and verifies the
     model can generate a response to a simple prompt.
     """
-    assert settings.LLAMA_CPP_ENDPOINT, "LLAMA_CPP_ENDPOINT must be configured"
+    assert settings.LOCAL_LLM_API_BASE, "LOCAL_LLM_API_BASE must be configured"
 
     # Initialize the LLM client
     llm = get_local_llm(temperature=0.7)
