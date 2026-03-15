@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     TOP_STORIES_COUNT: int = 10
     OUTPUT_DIR: str = "./output"
     LOG_LEVEL: str = "INFO"
+    READER_URL: str = "http://localhost:3000/"
 
     # Mock settings (for testing without external calls)
     MOCK_HACKERNEWS_TOOLS: bool = False

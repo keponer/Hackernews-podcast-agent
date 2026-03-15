@@ -21,6 +21,7 @@ This project uses **LangGraph** to build a robust, stateful agentic workflow. It
 
 - Python 3.9 or higher
 - `pip`
+- Docker (for running local services like Jina Reader)
 
 ### Installation
 
@@ -38,7 +39,13 @@ This project uses **LangGraph** to build a robust, stateful agentic workflow. It
 3. **Configure environment variables**:
    ```bash
    cp .env.example .env
-   # Edit .env with your API keys
+   # Edit .env with your API keys and READER_URL
+   ```
+
+4. **Start the Jina AI Reader service**:
+   The web scraper tool requires an adapted, locally hosted version of Jina AI Reader to convert URLs to markdown.
+   ```bash
+   docker run -d -p 3000:3000 -v /tmp:/app/local-storage --name reader-container ghcr.io/intergalacticalvariable/reader:latest
    ```
 
 ### Development

@@ -163,6 +163,12 @@ flowchart LR
 
 > _Add items here as they come up during development._
 
+- [ ] **Transition Web Scraper to Jina AI Reader**
+  - [ ] Update Project Plan and Configuration with `READER_URL`
+  - [ ] Create `ScraperReaderClient` targeting local Docker instance
+  - [ ] Replace `ScraperRealClient` and update related unit tests
+  - [ ] Delete legacy BeautifulSoup scraper implementation
+
 ---
 
 ## Decisions
