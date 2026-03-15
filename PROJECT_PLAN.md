@@ -87,7 +87,9 @@ flowchart LR
 | Setting | Description |
 |---------|-------------|
 | `TOP_STORIES_COUNT` | Number of top stories to process (default: 10) |
-| `LOCAL_LLM_ENDPOINT` | URL/config for the local LLM (summarization + scripting) |
+| `LOCAL_LLM_API_BASE` | URL for the local LLM (summarization + scripting) |
+| `LOCAL_LLM_API_KEY` | API key for local LLM (if any) |
+| `LOCAL_LLM_MODEL` | Model name for local LLM |
 | `TTS_LLM_ENDPOINT` | URL/config for the TTS LLM |
 | `OUTPUT_DIR` | Directory where generated audio files are saved |
 | `PODCAST_STYLE` | Prompt style for script generation (conversational, formal, etc.) |
@@ -115,8 +117,8 @@ flowchart LR
 
 ### Phase 2 — Content Processing (Local LLM)
 
-- [ ] Local LLM setup and configuration
-  - [ ] Choose and configure LLM provider (Ollama, etc.)
+- [/] Local LLM setup and configuration
+  - [x] Choose and configure LLM provider (Ollama, etc.)
   - [ ] Add settings to `src/config/settings.py`
 - [ ] Summarizer tool (`src/tools/summarizer/`)
   - [ ] Summarize articles
@@ -175,7 +177,7 @@ flowchart LR
 
 | # | Topic | Decision |
 |---|-------|----------|
-| 1 | **Local LLM** | **Qwen3.5** via **llama.cpp** for summarization and script generation |
+| 1 | **Local LLM** | **Generic OpenAI Compatible** (e.g. LM Studio, llama.cpp) for summarization and script generation |
 | 2 | **TTS** | Local model — **to be spiked** (model selection pending) |
 | 3 | **Podcast format** | **Single narrator** initially; extend to 2 hosts later |
 | 4 | **Audio format** | **To be spiked** |

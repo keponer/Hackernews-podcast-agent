@@ -4,8 +4,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings using pydantic-settings."""
 
-    # Local LLM (Qwen3.5 via llama.cpp)
-    LLAMA_CPP_ENDPOINT: str = "http://localhost:8080"
+    # Local LLM (OpenAI Compatible - e.g. LM Studio, llama.cpp, vLLM)
+    LOCAL_LLM_API_BASE: str = "http://localhost:1234/v1"
+    LOCAL_LLM_API_KEY: str = "lm-studio"
+    LOCAL_LLM_MODEL: str = "local-model"
 
     # TTS (model to be decided after spike)
     TTS_ENDPOINT: str = ""
