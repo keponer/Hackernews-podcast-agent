@@ -51,3 +51,6 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 python_files = "test_*.py"
 asyncio_mode = "auto"
+markers = [
+    "integration: marks tests as integration tests that require external services",
+]
