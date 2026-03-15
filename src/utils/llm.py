@@ -24,9 +24,9 @@ def get_local_llm(temperature: float = 0.7, **kwargs: Any) -> BaseChatModel:
     # The llama.cpp server expects an API key even if it doesn't use it
     # We set a dummy key to bypass OpenAI SDK validation
     return ChatOpenAI(
-        base_url=f"{settings.LLAMA_CPP_ENDPOINT.rstrip('/')}/v1",
-        api_key="sk-no-key-required",  # type: ignore[arg-type]
-        model="local-model",
+        base_url=settings.LOCAL_LLM_API_BASE,
+        api_key=settings.LOCAL_LLM_API_KEY,  # type: ignore[arg-type]
+        model=settings.LOCAL_LLM_MODEL,
         temperature=temperature,
         **kwargs,
     )
