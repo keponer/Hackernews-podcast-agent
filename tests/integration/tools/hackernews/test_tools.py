@@ -17,7 +17,8 @@ from src.tools.hackernews.tools import (
 
 @pytest.fixture(autouse=True)
 def disable_mock_mode() -> Generator[None, None, None]:
-    """Ensure all tests in this file run with MOCK_HACKERNEWS_TOOLS disabled to hit the real API."""
+    """Ensure all tests in this file run with MOCK_HACKERNEWS_TOOLS disabled
+    to hit the real API."""
     with patch.dict(os.environ, {"MOCK_HACKERNEWS_TOOLS": "false"}):
         from src.config.settings import settings
 
@@ -68,7 +69,7 @@ def test_fetch_comments_integration() -> None:
     """Test that fetch_comments hits the real API for a known story with comments."""
     # ID 1 has known comments.
     comments = fetch_comments.invoke({"story_id": 1, "max_depth": 1})
-    
+
     assert isinstance(comments, list)
     assert len(comments) > 0
     assert all(isinstance(c, Comment) for c in comments)
