@@ -120,11 +120,12 @@ flowchart LR
 - [x] Local LLM setup and configuration
   - [x] Choose and configure LLM provider (Ollama, etc.)
   - [x] Add settings to `src/config/settings.py`
-- [ ] Summarizer tool (`src/tools/summarizer/`)
-  - [ ] Summarize articles
-  - [ ] Summarize/distill comments
-  - [ ] Prompt templates (`src/prompts/summarizer.py`)
-  - [ ] Unit tests
+- [x] Summarizer tool (`src/tools/summarizer/`)
+  - [x] Summarize articles
+  - [x] Summarize/distill comments
+  - [x] Prompt templates (`src/prompts/summarizer.py`) — env-configurable sizing
+  - [x] Per-tool settings (`src/config/summarizer_settings.py`)
+  - [x] Unit tests
 - [ ] Podcast script writer (`src/tools/scriptwriter/`)
   - [ ] Generate per-story dialog scripts (×10)
   - [ ] Generate weekly roundup script (×1)
