@@ -1,0 +1,46 @@
+"""Settings for the Summarizer tool.
+
+All values are configurable via environment variables or the .env file.
+Override these to tune the length and depth of podcast-ready summaries
+without any code changes.
+
+Usage:
+    from src.config.summarizer_settings import summarizer_settings
+"""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class SummarizerSettings(BaseSettings):
+    """Summarizer-specific configuration.
+
+    Controls the sizing of article and comment summaries so they produce
+    podcast segments of the desired length (~5–10 minutes per story).
+    """
+
+    # Mock toggle
+    MOCK_SUMMARIZER_TOOLS: bool = False
+
+    # Article summary dimensions
+    SUMMARY_ARTICLE_MIN_WORDS: int = 150
+    SUMMARY_ARTICLE_MAX_WORDS: int = 250
+    SUMMARY_ARTICLE_MIN_KEY_POINTS: int = 3
+    SUMMARY_ARTICLE_MAX_KEY_POINTS: int = 5
+
+    # Comments summary dimensions
+    SUMMARY_COMMENTS_MIN_WORDS: int = 100
+    SUMMARY_COMMENTS_MAX_WORDS: int = 200
+    SUMMARY_COMMENTS_MIN_INSIGHTS: int = 3
+    SUMMARY_COMMENTS_MAX_INSIGHTS: int = 5
+    SUMMARY_COMMENTS_MIN_PERSPECTIVES: int = 2
+    SUMMARY_COMMENTS_MAX_PERSPECTIVES: int = 3
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+# Global settings instance
+summarizer_settings = SummarizerSettings()
