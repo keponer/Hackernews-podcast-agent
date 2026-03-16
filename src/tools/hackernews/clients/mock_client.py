@@ -49,20 +49,20 @@ class HackerNewsMockClient(HackerNewsClient):
         )
 
     def fetch_top_stories(self, count: int) -> list[Story]:
-        logger.debug("MockClient: returning %d stub top stories", count)
+        logger.info("MockClient: returning %d stub top stories", count)
         return [self._make_mock_story(i) for i in range(count)]
 
     def fetch_weekly_stories(self, count: int) -> list[Story]:
-        logger.debug("MockClient: returning %d stub weekly stories", count)
+        logger.info("MockClient: returning %d stub weekly stories", count)
         # Just return the same mock data, offset slightly for variety
         return [self._make_mock_story(i + 3) for i in range(count)]
 
     def fetch_story(self, story_id: int) -> Story | None:
-        logger.debug("MockClient: returning stub story for id=%d", story_id)
+        logger.info("MockClient: returning stub story for id=%d", story_id)
         return self._make_mock_story(story_id % 10)
 
     def fetch_comments(self, story_id: int, _max_depth: int) -> list[Comment]:
-        logger.debug("MockClient: returning stub comments for story_id=%d", story_id)
+        logger.info("MockClient: returning stub comments for story_id=%d", story_id)
         return [
             Comment(
                 id=story_id * 100 + i,
