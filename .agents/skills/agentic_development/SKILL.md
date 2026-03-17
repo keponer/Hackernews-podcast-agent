@@ -35,7 +35,8 @@ src/
 │   ├── summarizer.py             # Summarization prompt templates
 │   └── scriptwriter.py           # Podcast script prompt templates
 └── config/
-    └── settings.py               # App configuration (LLM endpoints, output dirs, etc.)
+    ├── settings.py               # Core app configuration (LLM endpoints, output dirs, etc.)
+    └── {tool}_settings.py        # Tool-specific configuration (e.g. summarizer_settings.py)
 ```
 
 ### 3. Tool Organization Pattern
@@ -63,6 +64,7 @@ tools/
 - **`model_validator(mode="before")`**: Use to reject invalid items (e.g. deleted/dead HN items) before field validation
 - **Document API sources**: Include official API documentation links in model docstrings
 - **Separate models from logic**: Models in `models.py`, business logic in `tools.py`
+- **Per-tool settings**: For tools with many configuration knobs (like summarizer sizing or scriptwriter length), use a dedicated `src/config/<tool>_settings.py` file to keep the core `settings.py` lean.
 - **Clear exports**: Package `__init__.py` exports public API (models + tools)
 - **Clean imports**: Users import from `src.tools`, not subdirectories
 - **Organized imports**: In `__init__.py` files, group imports with comments (models first, then tools). Apply the same grouping to `__all__` lists
@@ -454,8 +456,8 @@ def create_content_agent() -> CompiledGraph:
 - Never use `print()` or `import logging; logging.getLogger(__name__)` directly in feature code.
 - Import standard logger: `from src.utils.logger import get_logger`
 - Initialize at module level: `logger = get_logger(__name__)`
-- Log API requests, critical state transitions, and expected errors using standard levels (`debug`, `info`, `warning`, `error`).
-- This allows adjusting verbosity globally via the `LOG_LEVEL` environment variable.
+- **LEVELS**: Avoid using `logger.debug` for routine operational events (like tool entry/exit or returning mock data). Use `logger.info` by default. Use `warning` or `error` for disruptions.
+- This allows adjusting verbosity globally via the `LOG_LEVEL` environment variable while ensuring `INFO` provides a clear audit trail.
 
 ### Testing
 - Unit test individual nodes in isolation
@@ -546,6 +548,12 @@ LANGCHAIN_PROJECT=hackernews-podcast-agent
 # Mock settings (for testing without external calls)
 MOCK_HACKERNEWS_TOOLS=false
 MOCK_SCRAPER_TOOLS=false
+MOCK_SUMMARIZER_TOOLS=false
+
+# Tool-specific Sizing (in summarizer_settings.py)
+SUMMARY_ARTICLE_MIN_WORDS=150
+SUMMARY_ARTICLE_MAX_WORDS=250
+# ... etc
 ```
 
 ---
