@@ -21,6 +21,12 @@ class SummarizerSettings(BaseSettings):
     # Mock toggle
     MOCK_SUMMARIZER_TOOLS: bool = False
 
+    # Output token cap — prevents unbounded generation from the local LLM.
+    # At ~1.3 tokens/word, 2048 tokens covers ~1500 words, well above the
+    # largest expected summary (200 words narrative + 5 insights + 3 perspectives
+    # + structured JSON overhead). 1024 was too tight for comments structured output.
+    SUMMARY_MAX_TOKENS: int = 2048
+
     # Article summary dimensions
     SUMMARY_ARTICLE_MIN_WORDS: int = 150
     SUMMARY_ARTICLE_MAX_WORDS: int = 250

@@ -41,7 +41,9 @@ class SummarizerRealClient(SummarizerClient):
         logger.info("Summarizing article: '%s'", title)
 
         prompt = get_article_summary_prompt(summarizer_settings, title, text)
-        llm = get_local_llm(temperature=0.3)
+        llm = get_local_llm(
+            temperature=0.3, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
+        )
         structured_llm = llm.with_structured_output(ArticleSummary)
 
         try:
@@ -71,7 +73,9 @@ class SummarizerRealClient(SummarizerClient):
         prompt = get_comments_summary_prompt(
             summarizer_settings, story_id, comments_text
         )
-        llm = get_local_llm(temperature=0.3)
+        llm = get_local_llm(
+            temperature=0.3, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
+        )
         structured_llm = llm.with_structured_output(CommentsSummary)
 
         try:

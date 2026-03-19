@@ -54,3 +54,9 @@ asyncio_mode = "auto"
 markers = [
     "integration: marks tests as integration tests that require external services",
 ]
+filterwarnings = [
+    # LangChain's with_structured_output() attaches the parsed Pydantic object to a
+    # field that Pydantic expects to be None. This is a LangChain internals issue and
+    # is not actionable from application code.
+    "ignore::UserWarning:pydantic",
+]
