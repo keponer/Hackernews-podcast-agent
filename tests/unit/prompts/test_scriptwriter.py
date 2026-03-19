@@ -1,0 +1,53 @@
+"""Unit tests for the scriptwriter prompt builders."""
+
+from src.config.scriptwriter_settings import ScriptWriterSettings
+from src.prompts.scriptwriter import get_roundup_script_prompt, get_story_script_prompt
+
+
+def test_get_story_script_prompt() -> None:
+    """Test the single-story script prompt contains constraints and input data."""
+    settings = ScriptWriterSettings(
+        STORY_SCRIPT_MIN_TURNS=5,
+        STORY_SCRIPT_MAX_TURNS=15,
+        STORY_SCRIPT_MIN_WORDS=400,
+        STORY_SCRIPT_MAX_WORDS=800,
+    )
+
+    article_summary = {"title": "Test Story", "hook": "This is a hook."}
+    comments_summary = {"key_insights": ["Insight 1"]}
+
+    prompt = get_story_script_prompt(settings, article_summary, comments_summary)
+
+    # Check that settings constraints are in the prompt
+    assert "Between 5 and 15 turns total" in prompt
+    assert "roughly 400 to 800 words" in prompt
+
+    # Check that input data is in the prompt
+    assert "Test Story" in prompt
+    assert "This is a hook." in prompt
+    assert "Insight 1" in prompt
+
+
+def test_get_roundup_script_prompt() -> None:
+    """Test the roundup script prompt contains settings constraints and input data."""
+    settings = ScriptWriterSettings(
+        ROUNDUP_SCRIPT_MIN_TURNS=10,
+        ROUNDUP_SCRIPT_MAX_TURNS=25,
+        ROUNDUP_SCRIPT_MIN_WORDS=1000,
+        ROUNDUP_SCRIPT_MAX_WORDS=2000,
+    )
+
+    story_scripts = [
+        {"title": "Story A", "dialogue": [{"speaker": "Host", "text": "Hello A."}]},
+        {"title": "Story B", "dialogue": [{"speaker": "Host", "text": "Hello B."}]},
+    ]
+
+    prompt = get_roundup_script_prompt(settings, story_scripts)
+
+    # Check that settings constraints are in the prompt
+    assert "Between 10 and 25 turns" in prompt
+    assert "roughly 1000 to 2000 words" in prompt
+
+    # Check that input data is in the prompt
+    assert "Story A" in prompt
+    assert "Story B" in prompt
