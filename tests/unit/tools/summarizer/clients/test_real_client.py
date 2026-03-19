@@ -52,7 +52,7 @@ class TestSummarizerRealClientArticle:
 
         assert isinstance(result, ArticleSummary)
         assert result.title == "Test Article"
-        mock_get_llm.assert_called_once_with(temperature=0.3)
+        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=2048)
         mock_llm.with_structured_output.assert_called_once_with(ArticleSummary)
         mock_structured.invoke.assert_called_once()
 
@@ -90,7 +90,7 @@ class TestSummarizerRealClientComments:
 
         assert isinstance(result, CommentsSummary)
         assert result.story_id == 42
-        mock_get_llm.assert_called_once_with(temperature=0.3)
+        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=2048)
         mock_llm.with_structured_output.assert_called_once_with(CommentsSummary)
         mock_structured.invoke.assert_called_once()
 
