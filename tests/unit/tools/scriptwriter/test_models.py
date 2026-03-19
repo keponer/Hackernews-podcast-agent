@@ -1,0 +1,45 @@
+"""Unit tests for the scriptwriter models."""
+
+import pytest
+
+from src.tools.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
+
+
+def test_dialogue_turn_creation() -> None:
+    """Test valid DialogueTurn instantiation."""
+    turn = DialogueTurn(speaker="Host", text="Welcome to the podcast.")
+    assert turn.speaker == "Host"
+    assert turn.text == "Welcome to the podcast."
+
+
+def test_dialogue_turn_missing_fields() -> None:
+    """Test DialogueTurn validation requires fields."""
+    with pytest.raises(ValueError):
+        DialogueTurn(speaker="Host")  # type: ignore
+
+    with pytest.raises(ValueError):
+        DialogueTurn(text="Only text")  # type: ignore
+
+
+def test_podcast_script_creation() -> None:
+    """Test valid PodcastScript instantiation."""
+    turn = DialogueTurn(speaker="Host", text="Hello world.")
+    script = PodcastScript(
+        story_id=123,
+        title="Test Story",
+        dialogue=[turn],
+    )
+    assert script.story_id == 123
+    assert script.title == "Test Story"
+    assert len(script.dialogue) == 1
+    assert script.dialogue[0].speaker == "Host"
+
+
+def test_roundup_script_creation() -> None:
+    """Test valid RoundupScript instantiation."""
+    turn1 = DialogueTurn(speaker="Host", text="First story.")
+    turn2 = DialogueTurn(speaker="Host", text="Second story.")
+    script = RoundupScript(dialogue=[turn1, turn2])
+
+    assert len(script.dialogue) == 2
+    assert script.dialogue[0].text == "First story."
