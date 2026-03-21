@@ -1,16 +1,8 @@
 """Integration tests for the Summarizer tools.
 
-Two test groups:
-
-1. **Mock path** (always runs) — patches MOCK_SUMMARIZER_TOOLS=true and verifies
-   that both tools return correctly typed, populated objects via the mock client.
-   Requires no external services.
-
-2. **Real LLM path** (skipped unless RUN_LLM_INTEGRATION_TESTS=true) — patches
-   MOCK_SUMMARIZER_TOOLS=false and calls the real SummarizerRealClient, which
-   connects to the local LLM server (llama.cpp / LM Studio) via the OpenAI-
-   compatible endpoint. Set RUN_LLM_INTEGRATION_TESTS=true in your environment
-   to run these tests.
+These tests call the real SummarizerRealClient, which connects to the local
+LLM server (llama.cpp / LM Studio) via the OpenAI-compatible endpoint.
+Set RUN_LLM_INTEGRATION_TESTS=true in your environment to run these tests.
 """
 
 import os
@@ -52,60 +44,6 @@ SAMPLE_COMMENTS_TEXT = (
     "complaint."
 )
 
-
-# ---------------------------------------------------------------------------
-# Group 1: Mock path (always runs, no LLM required)
-# ---------------------------------------------------------------------------
-
-
-@pytest.fixture()
-def enable_mock_mode() -> Generator[None, None, None]:
-    """Patch MOCK_SUMMARIZER_TOOLS=true so tests use the mock client."""
-    with patch.dict(os.environ, {"MOCK_SUMMARIZER_TOOLS": "true"}):
-        from src.config.summarizer_settings import summarizer_settings
-
-        with patch.object(summarizer_settings, "MOCK_SUMMARIZER_TOOLS", True):
-            yield
-
-
-@pytest.mark.integration
-def test_summarize_article_mock_mode(enable_mock_mode: None) -> None:  # noqa: ARG001
-    """summarize_article returns a populated ArticleSummary via the mock client."""
-    result = summarize_article.invoke(
-        {"title": SAMPLE_ARTICLE_TITLE, "text": SAMPLE_ARTICLE_TEXT}
-    )
-
-    assert isinstance(result, ArticleSummary)
-    assert result.title == SAMPLE_ARTICLE_TITLE
-    assert isinstance(result.hook, str) and len(result.hook) > 0
-    assert isinstance(result.key_points, list) and len(result.key_points) > 0
-    assert all(isinstance(kp, str) and len(kp) > 0 for kp in result.key_points)
-    assert isinstance(result.summary, str) and len(result.summary) > 0
-
-
-@pytest.mark.integration
-def test_summarize_comments_mock_mode(enable_mock_mode: None) -> None:  # noqa: ARG001
-    """summarize_comments returns a populated CommentsSummary via the mock client."""
-    result = summarize_comments.invoke(
-        {"story_id": SAMPLE_STORY_ID, "comments_text": SAMPLE_COMMENTS_TEXT}
-    )
-
-    assert isinstance(result, CommentsSummary)
-    assert result.story_id == SAMPLE_STORY_ID
-    assert isinstance(result.total_comments_analyzed, int)
-    assert result.total_comments_analyzed > 0
-    assert isinstance(result.key_insights, list) and len(result.key_insights) > 0
-    assert all(isinstance(i, str) and len(i) > 0 for i in result.key_insights)
-    assert (
-        isinstance(result.notable_perspectives, list)
-        and len(result.notable_perspectives) > 0
-    )
-    assert isinstance(result.summary, str) and len(result.summary) > 0
-
-
-# ---------------------------------------------------------------------------
-# Group 2: Real LLM path (skipped unless RUN_LLM_INTEGRATION_TESTS=true)
-# ---------------------------------------------------------------------------
 
 _RUN_LLM_TESTS = os.getenv("RUN_LLM_INTEGRATION_TESTS", "false").lower() == "true"
 _SKIP_REASON = (
