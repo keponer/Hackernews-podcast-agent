@@ -157,7 +157,7 @@ flowchart LR
 
 ### Spikes & Research
 
-- [ ] **Spike: TTS model selection** — Evaluate local TTS models and pick one
+- [x] **Spike: TTS model selection** — Evaluate local TTS models and pick one (Decided on ChatTTS, see `docs/architecture/decisions/0001-tts-model-chattts.md`)
 - [ ] **Spike: Audio output format** — Decide on MP3, WAV, or another format
 - [ ] **Spike: Scheduling strategy** — Decide between built-in scheduling vs external cron
 - [ ] **Spike: Dual-host podcast format** — After single narrator works, explore 2-host dialog
@@ -179,7 +179,7 @@ flowchart LR
 | # | Topic | Decision |
 |---|-------|----------|
 | 1 | **Local LLM** | **Generic OpenAI Compatible** (e.g. LM Studio, llama.cpp) for summarization and script generation |
-| 2 | **TTS** | Local model — **to be spiked** (model selection pending) |
+| 2 | **TTS** | Local model — **ChatTTS** (Selected for native conversational formatting and dialogue capabilities) |
 | 3 | **Podcast format** | **Single narrator** initially; extend to 2 hosts later |
 | 4 | **Audio format** | **To be spiked** |
 | 5 | **Scheduling** | **To be spiked** |
