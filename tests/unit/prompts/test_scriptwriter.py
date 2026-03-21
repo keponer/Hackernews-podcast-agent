@@ -2,6 +2,8 @@
 
 from src.config.scriptwriter_settings import ScriptWriterSettings
 from src.prompts.scriptwriter import get_roundup_script_prompt, get_story_script_prompt
+from src.tools.scriptwriter.models import DialogueTurn, PodcastScript
+from src.tools.summarizer.models import ArticleSummary, CommentsSummary
 
 
 def test_get_story_script_prompt() -> None:
@@ -13,8 +15,16 @@ def test_get_story_script_prompt() -> None:
         STORY_SCRIPT_MAX_WORDS=800,
     )
 
-    article_summary = {"title": "Test Story", "hook": "This is a hook."}
-    comments_summary = {"key_insights": ["Insight 1"]}
+    article_summary = ArticleSummary(
+        title="Test Story", hook="This is a hook.", key_points=[], summary="A summary."
+    )
+    comments_summary = CommentsSummary(
+        story_id=1,
+        total_comments_analyzed=10,
+        key_insights=["Insight 1"],
+        notable_perspectives=[],
+        summary="C summary.",
+    )
 
     prompt = get_story_script_prompt(settings, article_summary, comments_summary)
 
@@ -38,8 +48,16 @@ def test_get_roundup_script_prompt() -> None:
     )
 
     story_scripts = [
-        {"title": "Story A", "dialogue": [{"speaker": "Host", "text": "Hello A."}]},
-        {"title": "Story B", "dialogue": [{"speaker": "Host", "text": "Hello B."}]},
+        PodcastScript(
+            story_id=1,
+            title="Story A",
+            dialogue=[DialogueTurn(speaker="Host", text="Hello A.")],
+        ),
+        PodcastScript(
+            story_id=2,
+            title="Story B",
+            dialogue=[DialogueTurn(speaker="Host", text="Hello B.")],
+        ),
     ]
 
     prompt = get_roundup_script_prompt(settings, story_scripts)
