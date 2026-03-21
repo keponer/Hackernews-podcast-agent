@@ -126,11 +126,11 @@ flowchart LR
   - [x] Prompt templates (`src/prompts/summarizer.py`) — env-configurable sizing
   - [x] Per-tool settings (`src/config/summarizer_settings.py`)
   - [x] Unit tests
-- [ ] Podcast script writer (`src/tools/scriptwriter/`)
-  - [ ] Generate per-story dialog scripts (×10)
-  - [ ] Generate weekly roundup script (×1)
-  - [ ] Prompt templates (`src/prompts/scriptwriter.py`)
-  - [ ] Unit tests
+- [x] Podcast script writer (`src/tools/scriptwriter/`)
+  - [x] Generate per-story dialog scripts (×10)
+  - [x] Generate weekly roundup script (×1)
+  - [x] Prompt templates (`src/prompts/scriptwriter.py`)
+  - [x] Unit tests
 
 ### Phase 3 — Audio Generation (TTS LLM)
 

@@ -1,6 +1,18 @@
 """HackerNews Podcast Agent — tools package."""
 
 # Hacker News
+# Scraper
+from src.tools.scraper.models import ArticleContent
+from src.tools.scraper.tools import scrape_article
+
+# Scriptwriter
+from src.tools.scriptwriter.models import PodcastScript, RoundupScript
+from src.tools.scriptwriter.tools import generate_roundup_script, generate_story_script
+
+# Summarizer
+from src.tools.summarizer.models import ArticleSummary, CommentsSummary
+from src.tools.summarizer.tools import summarize_article, summarize_comments
+
 from .hackernews import (
     Comment,
     Story,
@@ -10,34 +22,25 @@ from .hackernews import (
     fetch_weekly_stories,
 )
 
-# Scraper
-from .scraper import ArticleContent, scrape_article
-
-# Summarizer
-from .summarizer import (
-    ArticleSummary,
-    CommentsSummary,
-    summarize_article,
-    summarize_comments,
-)
-
 __all__ = [
-    # Hacker News models
-    "Story",
+    # Hacker News
     "Comment",
-    # Hacker News tools
+    "Story",
+    "fetch_comments",
+    "fetch_story",
     "fetch_top_stories",
     "fetch_weekly_stories",
-    "fetch_story",
-    "fetch_comments",
-    # Scraper models
+    # Scraper
     "ArticleContent",
-    # Scraper tools
     "scrape_article",
-    # Summarizer models
+    # Scriptwriter
+    "PodcastScript",
+    "RoundupScript",
+    "generate_story_script",
+    "generate_roundup_script",
+    # Summarizer
     "ArticleSummary",
     "CommentsSummary",
-    # Summarizer tools
     "summarize_article",
     "summarize_comments",
 ]
