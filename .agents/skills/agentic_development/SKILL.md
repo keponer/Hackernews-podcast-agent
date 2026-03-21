@@ -468,7 +468,7 @@ def create_content_agent() -> CompiledGraph:
 #### Integration Testing Tools
 - **Location**: Place integration tests in `tests/integration/tools/<tool_name>/`.
 - **Annotation**: Use `@pytest.mark.integration` to denote an integration test that hits external/live APIs.
-- **Enforcing Real API Usage**: Tools often have a mock client toggle. Ensure mock behavior is explicitly disabled and the real API is hit by doing an `autouse=True` fixture in the test file that patches `os.environ` and the `settings` object instance.
+- **Enforcing Real API Usage**: Tools often have a mock client toggle. Ensure mock behavior is explicitly disabled and the real API is hit by doing an `autouse=True` fixture in the test file that patches `os.environ` and the `settings` object instance. **Integration tests should exclusively test real APIs and never include test cases for mock clients.**
 - **Execution**: Run all integration tests via the `make test-integration` command.
 
 ### Observability
