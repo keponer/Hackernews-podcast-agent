@@ -1,9 +1,9 @@
 """Client interface for the Script Writer tool."""
 
 from abc import ABC, abstractmethod
-from typing import Any
 
 from src.tools.scriptwriter.models import PodcastScript, RoundupScript
+from src.tools.summarizer.models import ArticleSummary, CommentsSummary
 
 
 class ScriptWriterClient(ABC):
@@ -13,15 +13,15 @@ class ScriptWriterClient(ABC):
     def generate_story_script(
         self,
         story_id: int,
-        article_summary: dict[str, Any],
-        comments_summary: dict[str, Any],
+        article_summary: ArticleSummary,
+        comments_summary: CommentsSummary,
     ) -> PodcastScript:
         """Generate a single-story podcast script.
 
         Args:
             story_id: The HN story ID.
-            article_summary: Dict representation of the ArticleSummary.
-            comments_summary: Dict representation of the CommentsSummary.
+            article_summary: The ArticleSummary object.
+            comments_summary: The CommentsSummary object.
 
         Returns:
             PodcastScript containing conversational dialogue.
@@ -41,3 +41,21 @@ class ScriptWriterClient(ABC):
             RoundupScript containing the aggregated, fast-paced recap.
         """
         ...
+
+
+def get_client() -> ScriptWriterClient:
+    """Factory function to get the appropriate client based on the environment.
+
+    Returns a mock client when MOCK_SCRIPTWRITER_TOOLS=true, otherwise the
+    real LLM-powered client.
+    """
+    from src.config.scriptwriter_settings import scriptwriter_settings
+
+    if scriptwriter_settings.MOCK_SCRIPTWRITER_TOOLS:
+        from src.tools.scriptwriter.clients.mock_client import ScriptWriterMockClient
+
+        return ScriptWriterMockClient()
+
+    from src.tools.scriptwriter.clients.real_client import ScriptWriterRealClient
+
+    return ScriptWriterRealClient()

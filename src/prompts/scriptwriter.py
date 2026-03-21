@@ -9,7 +9,10 @@ See src/config/scriptwriter_settings.py for the available knobs.
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+
+from src.tools.scriptwriter.models import PodcastScript
+from src.tools.summarizer.models import ArticleSummary, CommentsSummary
 
 if TYPE_CHECKING:
     from src.config.scriptwriter_settings import ScriptWriterSettings
@@ -17,15 +20,15 @@ if TYPE_CHECKING:
 
 def get_story_script_prompt(
     settings: ScriptWriterSettings,
-    article_summary: dict[str, Any],
-    comments_summary: dict[str, Any],
+    article_summary: ArticleSummary,
+    comments_summary: CommentsSummary,
 ) -> str:
     """Build the single-story script generation prompt.
 
     Args:
         settings: Application settings containing STORY_SCRIPT_* values.
-        article_summary: The dictionary representation of the ArticleSummary.
-        comments_summary: The dictionary representation of the CommentsSummary.
+        article_summary: The ArticleSummary domain object.
+        comments_summary: The CommentsSummary domain object.
 
     Returns:
         A formatted prompt string ready to pass to the LLM.
@@ -35,9 +38,9 @@ def get_story_script_prompt(
     min_words = settings.STORY_SCRIPT_MIN_WORDS
     max_words = settings.STORY_SCRIPT_MAX_WORDS
 
-    # We serialize the dicts to pretty JSON for the prompt
-    article_json = json.dumps(article_summary, indent=2)
-    comments_json = json.dumps(comments_summary, indent=2)
+    # We serialize the dumps to pretty JSON for the prompt
+    article_json = json.dumps(article_summary.model_dump(), indent=2)
+    comments_json = json.dumps(comments_summary.model_dump(), indent=2)
 
     return (
         "You are a talented podcast scriptwriter. You will write a single "
@@ -64,13 +67,13 @@ def get_story_script_prompt(
 
 
 def get_roundup_script_prompt(
-    settings: ScriptWriterSettings, story_scripts: list[dict[str, Any]]
+    settings: ScriptWriterSettings, story_scripts: list[PodcastScript]
 ) -> str:
     """Build the weekly roundup script generation prompt.
 
     Args:
         settings: Application settings containing ROUNDUP_SCRIPT_* values.
-        story_scripts: A list of dict representations of each story's PodcastScript.
+        story_scripts: A list of the complete PodcastScript domain objects.
 
     Returns:
         A formatted prompt string ready to pass to the LLM.
@@ -80,7 +83,9 @@ def get_roundup_script_prompt(
     min_words = settings.ROUNDUP_SCRIPT_MIN_WORDS
     max_words = settings.ROUNDUP_SCRIPT_MAX_WORDS
 
-    scripts_json = json.dumps(story_scripts, indent=2)
+    scripts_json = json.dumps(
+        [script.model_dump() for script in story_scripts], indent=2
+    )
 
     return (
         "You are a talented podcast scriptwriter. You will write a comprehensive "
