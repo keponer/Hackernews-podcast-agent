@@ -1,0 +1,75 @@
+# Setting up VibeVoice TTS
+
+VibeVoice is a powerful frontier open-source TTS model that can generate up to 90 minutes of multi-speaker audio. Because it uses a specialized tokenization and diffusion architecture, it cannot be loaded using the standard Hugging Face `transformers` pipeline.
+
+Here is the step-by-step guide to setting up and running VibeVoice for the HackerNews Podcast Agent.
+
+## 1. Download the Weights
+
+You need to download the base weights for VibeVoice-1.5B from Hugging Face. We recommend storing it alongside your other local LLMs.
+
+1. Go to `https://huggingface.co/microsoft/VibeVoice`
+2. Clone the repository or download all `.safetensors` model files and configuration files.
+3. Store them in a local directory, e.g., `~/Code/LLMs/VibeVoice`.
+
+## 2. Install the Official Python Package
+
+You **must** install the official VibeVoice python package. The base Hugging Face `transformers` library does not currently include the `vibevoice` architecture.
+
+Run the following command in your virtual environment:
+```bash
+source .venv/bin/activate
+pip install git+https://github.com/vibevoice-community/VibeVoice.git
+```
+
+## 3. Using VibeVoice in Code
+
+VibeVoice requires you to explicitly use their processor and inference classes. **Do not use `pipeline("text-to-audio")`**.
+
+Instead, load the model using `VibeVoiceProcessor`:
+
+```python
+import torch
+from vibevoice.processor import VibeVoiceProcessor
+from vibevoice.modular.modeling_vibevoice_inference import VibeVoiceForConditionalGenerationInference
+
+model_path = "/Users/alejandro/Code/LLMs/VibeVoice"
+
+# 1. Load the Processor
+processor = VibeVoiceProcessor.from_pretrained(model_path)
+
+# 2. Load the Model
+device = "mps" if torch.backends.mps.is_available() else "cpu"
+model = VibeVoiceForConditionalGenerationInference.from_pretrained(
+    model_path,
+    torch_dtype=torch.float16 if device == "mps" else torch.float32,
+).to(device)
+
+# 3. Format input script using the required speaker format
+script = "Speaker 1: Hello from VibeVoice!"
+inputs = processor(text=script, return_tensors="pt")
+inputs = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in inputs.items()}
+
+# 4. Generate audio
+outputs = model.generate(**inputs, tokenizer=processor.tokenizer, max_length=512)
+
+# 5. Extract raw numpy array
+audio_tensor = outputs.speech_outputs[0]
+audio_data = audio_tensor.view(-1).cpu().float().numpy()
+```
+
+## 4. Running the Local API Spike
+
+We have written an OpenAI-compatible spike server (`scripts/spike_vibevoice.py`) that wraps VibeVoice to simulate real API usage.
+
+**Start the Server:**
+```bash
+python scripts/spike_vibevoice.py serve
+```
+
+**Test the Client:**
+*(In a separate terminal)*
+```bash
+python scripts/spike_vibevoice.py call
+```
+This will send a test script to the server, stream back the audio, and save it as `vibevoice_openai_output.wav` in your working directory.

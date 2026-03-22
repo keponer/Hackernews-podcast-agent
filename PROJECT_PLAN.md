@@ -158,7 +158,7 @@ flowchart LR
 ### Spikes & Research
 
 - [x] **Spike: TTS model selection** — Evaluate local TTS models and pick one (Decided on VibeVoice, see `docs/architecture/decisions/0002-tts-model-vibevoice.md`)
-- [ ] **Spike: Audio output format** — Decide on MP3, WAV, or another format
+- [x] **Spike: Audio output format** — Created `scripts/spike_vibevoice.py` to test VibeVoice inference and output format (.wav works).
 - [ ] **Spike: Scheduling strategy** — Decide between built-in scheduling vs external cron
 - [ ] **Spike: Dual-host podcast format** — After single narrator works, explore 2-host dialog
 
@@ -171,6 +171,8 @@ flowchart LR
   - [x] Create `ScraperReaderClient` targeting local Docker instance
   - [x] Replace `ScraperRealClient` and update related unit tests
   - [x] Delete legacy BeautifulSoup scraper implementation
+- [ ] **Adopt VibeVoice TTS**
+  - [ ] Need to add `transformers`, `torch`, `soundfile` to project dependencies or determine if we use an external API like `llama.cpp` does.
 
 ---
 
