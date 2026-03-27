@@ -45,13 +45,26 @@ model = VibeVoiceForConditionalGenerationInference.from_pretrained(
     torch_dtype=torch.float16 if device == "mps" else torch.float32,
 ).to(device)
 
-# 3. Format input script using the required speaker format
+# 3. Prepare inputs with voice samples for cloning
+voice_path = "scripts/voices/en-Frank_man.wav"
+voice_samples = [voice_path]
+
+# Format script for VibeVoice - Using "Speaker 1" which the processor 
+# will normalize to 0, matching the first provided voice sample.
 script = "Speaker 1: Hello from VibeVoice!"
-inputs = processor(text=script, return_tensors="pt")
+inputs = processor(text=script, voice_samples=voice_samples, return_tensors="pt")
 inputs = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in inputs.items()}
 
-# 4. Generate audio
-outputs = model.generate(**inputs, tokenizer=processor.tokenizer, max_length=512)
+# 4. Generate audio using official recommended parameters
+outputs = model.generate(
+    **inputs, 
+    tokenizer=processor.tokenizer, 
+    max_length=1024,
+    show_progress_bar=True,
+    cfg_scale=1.3,      # Official default
+    temperature=0.8,    # Slightly lower for more stability
+    do_sample=True      # Essential for natural speech
+)
 
 # 5. Extract raw numpy array
 audio_tensor = outputs.speech_outputs[0]
