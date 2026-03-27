@@ -13,6 +13,10 @@ from src.tools.scriptwriter.tools import generate_roundup_script, generate_story
 from src.tools.summarizer.models import ArticleSummary, CommentsSummary
 from src.tools.summarizer.tools import summarize_article, summarize_comments
 
+# TTS
+from src.tools.tts.models import AudioFile
+from src.tools.tts.tools import generate_roundup_audio, generate_story_audio
+
 from .hackernews import (
     Comment,
     Story,
@@ -43,4 +47,8 @@ __all__ = [
     "CommentsSummary",
     "summarize_article",
     "summarize_comments",
+    # TTS
+    "AudioFile",
+    "generate_story_audio",
+    "generate_roundup_audio",
 ]
