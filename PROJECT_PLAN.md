@@ -134,11 +134,11 @@ flowchart LR
 
 ### Phase 3 — Audio Generation (TTS LLM)
 
-- [ ] TTS integration (`src/tools/tts/`)
-  - [ ] Choose and configure TTS provider
-  - [ ] Convert scripts → audio files
-  - [ ] Naming and metadata for output files
-  - [ ] Unit tests
+- [x] TTS integration (`src/tools/tts/`)
+  - [x] Choose and configure TTS provider
+  - [x] Convert scripts → audio files
+  - [x] Naming and metadata for output files
+  - [x] Unit tests
 
 ### Phase 4 — Agents & Orchestration
 
@@ -171,8 +171,8 @@ flowchart LR
   - [x] Create `ScraperReaderClient` targeting local Docker instance
   - [x] Replace `ScraperRealClient` and update related unit tests
   - [x] Delete legacy BeautifulSoup scraper implementation
-- [ ] **Adopt VibeVoice TTS**
-  - [ ] Need to add `transformers`, `torch`, `soundfile` to project dependencies or determine if we use an external API like `llama.cpp` does.
+- [x] **Adopt VibeVoice TTS**
+  - [x] Decided to use the OpenAI-compatible API from the VibeVoice local server rather than pulling heavy `transformers` dependencies into the main repo.
 
 ---
 
@@ -183,6 +183,6 @@ flowchart LR
 | 1 | **Local LLM** | **Generic OpenAI Compatible** (e.g. LM Studio, llama.cpp) for summarization and script generation |
 | 2 | **TTS** | Local model — **VibeVoice** (Selected for long-term consistency and multi-speaker podcast format) |
 | 3 | **Podcast format** | **Single narrator** initially; extend to 2 hosts later |
-| 4 | **Audio format** | **To be spiked** |
+| 4 | **Audio format** | **`.wav`** via VibeVoice HTTP API |
 | 5 | **Scheduling** | **To be spiked** |
 | 6 | **Story filtering** | By **score/ranking**, skip job postings; extensible filter system for future skip rules |
