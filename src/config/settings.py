@@ -9,9 +9,6 @@ class Settings(BaseSettings):
     LOCAL_LLM_API_KEY: str = "lm-studio"
     LOCAL_LLM_MODEL: str = "local-model"
 
-    # TTS (model to be decided after spike)
-    TTS_ENDPOINT: str = ""
-
     # Application Settings
     TOP_STORIES_COUNT: int = 10
     OUTPUT_DIR: str = "./output"
