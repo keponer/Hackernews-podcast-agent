@@ -67,14 +67,46 @@ def run_server():
     async def generate_speech(request: OpenAITTSRequest):
         print(f"Received OpenAI-style request for voice '{request.voice}': '{request.input[:50]}...'")
         
-        # Format script for VibeVoice
+        # Determine voice sample path
+        voice_path = f"scripts/voices/{request.voice}.wav"
+        if not os.path.exists(voice_path):
+            print(f"⚠️ Voice sample not found at {voice_path}, using first available voice.")
+            voices_dir = "scripts/voices"
+            available_voices = [f for f in os.listdir(voices_dir) if f.endswith(".wav")]
+            if available_voices:
+                voice_path = os.path.join(voices_dir, available_voices[0])
+            else:
+                voice_path = None
+
+        # Fix seed for consistent generation
+        torch.manual_seed(42)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(42)
+
+        # Format script for VibeVoice - Using "Speaker 1" which the processor 
+        # will normalize to 0, matching the first provided voice sample.
         script = f"Speaker 1: {request.input}"
-        inputs = processor(text=script, return_tensors="pt")
+        
+        # Prepare inputs with voice samples for cloning
+        voice_samples = [voice_path] if voice_path else None
+        
+        # Process inputs
+        inputs = processor(text=script, voice_samples=voice_samples, return_tensors="pt")
         inputs = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in inputs.items()}
         
         # Generate Audio
-        print("Generating Audio...")
-        outputs = model.generate(**inputs, tokenizer=processor.tokenizer, max_length=512, show_progress_bar=False)
+        print(f"Generating Audio using voice: {voice_path}...")
+        
+        # Using official recommended parameters for VibeVoice-1.5B
+        outputs = model.generate(
+            **inputs, 
+            tokenizer=processor.tokenizer, 
+            max_length=1024,
+            show_progress_bar=True,
+            cfg_scale=1.3,      # Official default
+            temperature=0.8,    # Slightly lower for more stability
+            do_sample=True      # Essential for natural speech
+        )
         audio_tensor = outputs.speech_outputs[0]
         
         # Determine sample rate and get byte array
@@ -109,8 +141,8 @@ def block_client():
     try:
         response = client.audio.speech.create(
             model="vibevoice-1.5b",
-            voice="alloy", # This is where we could put VibeVoice speaker IDs
-            input="Welcome to the Hacker News Podcast. Today's top story is about standardizing our TTS!"
+            voice="en-Frank_man", # This is where we could put VibeVoice speaker IDs
+            input="Wellcome to the microsoft call center, how can i help you?"
         )
 
         output_file = "vibevoice_openai_output.wav"
