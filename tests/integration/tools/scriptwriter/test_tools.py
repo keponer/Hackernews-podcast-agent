@@ -1,13 +1,11 @@
 """Integration tests for the Script Writer tools.
 
 These tests call the real ScriptWriterRealClient, which connects to the local
-LLM server. Set RUN_LLM_INTEGRATION_TESTS=true in your environment to run
-these tests.
+LLM server. Set RUN_LLM_INTEGRATION_TESTS=true in your environment (or
+.env.test) to run these tests.
 """
 
 import os
-from collections.abc import Generator
-from unittest.mock import patch
 
 import pytest
 
@@ -66,19 +64,8 @@ _SKIP_REASON = (
 )
 
 
-@pytest.fixture()
-def disable_mock_mode() -> Generator[None, None, None]:
-    """Patch MOCK_SCRIPTWRITER_TOOLS=false so tests use the real LLM client."""
-    with patch.dict(os.environ, {"MOCK_SCRIPTWRITER_TOOLS": "false"}):
-        from src.config.scriptwriter_settings import scriptwriter_settings
-
-        with patch.object(scriptwriter_settings, "MOCK_SCRIPTWRITER_TOOLS", False):
-            yield
-
-
 @pytest.mark.integration
 @pytest.mark.skipif(not _RUN_LLM_TESTS, reason=_SKIP_REASON)
-@pytest.mark.usefixtures("disable_mock_mode")
 def test_generate_story_script_real_llm() -> None:
     """generate_story_script calls real LLM and returns a valid PodcastScript."""
     result = generate_story_script.invoke(
@@ -104,7 +91,6 @@ def test_generate_story_script_real_llm() -> None:
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _RUN_LLM_TESTS, reason=_SKIP_REASON)
-@pytest.mark.usefixtures("disable_mock_mode")
 def test_generate_roundup_script_real_llm() -> None:
     """generate_roundup_script calls real LLM and returns a valid RoundupScript."""
     result = generate_roundup_script.invoke({"story_scripts": SAMPLE_STORY_SCRIPTS})
