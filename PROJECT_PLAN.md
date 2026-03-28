@@ -73,14 +73,14 @@ flowchart LR
 | `scriptwriter/` | Generate podcast dialog scripts using local LLM |
 | `tts/` | Convert scripts to audio using a TTS-specialized LLM |
 
-### Agents (under `src/agents/`)
+### Pipeline (under `src/pipeline/`)
 
-| Agent | Purpose |
-|-------|---------|
-| `pipeline_agent` | Orchestrates the full weekly pipeline end-to-end |
-| `content_agent` | Handles data collection (fetch stories, scrape sources, fetch comments) |
-| `podcast_agent` | Handles content processing (summarization + script generation) |
-| `audio_agent` | Handles TTS conversion and audio file output |
+| Module | Purpose |
+|--------|---------|
+| `orchestrator` | Orchestrates the full weekly pipeline end-to-end using deterministic execution |
+| `content_step` | Handles data collection (fetch stories, scrape sources, fetch comments) |
+| `podcast_step` | Handles content processing (summarization + script generation) |
+| `audio_step` | Handles TTS conversion and audio file output |
 
 ### Configuration (under `src/config/`)
 
@@ -140,12 +140,12 @@ flowchart LR
   - [x] Naming and metadata for output files
   - [x] Unit tests
 
-### Phase 4 — Agents & Orchestration
+### Phase 4 — Pipeline Orchestration
 
-- [ ] Content collection agent (`src/agents/content_agent.py`)
-- [ ] Podcast generation agent (`src/agents/podcast_agent.py`)
-- [ ] Audio generation agent (`src/agents/audio_agent.py`)
-- [ ] Pipeline orchestrator agent (`src/agents/pipeline_agent.py`)
+- [x] Content collection step (`src/pipeline/content_step.py`)
+- [x] Podcast generation step (`src/pipeline/podcast_step.py`)
+- [x] Audio generation step (`src/pipeline/audio_step.py`)
+- [x] Pipeline orchestrator (`src/pipeline/orchestrator.py`)
 - [x] Integration tests for the tools
 
 ### Phase 5 — Runner & Delivery
@@ -186,3 +186,4 @@ flowchart LR
 | 4 | **Audio format** | **`.wav`** via VibeVoice HTTP API |
 | 5 | **Scheduling** | **To be spiked** |
 | 6 | **Story filtering** | By **score/ranking**, skip job postings; extensible filter system for future skip rules |
+| 7 | **Orchestration** | **Deterministic Python pipeline**. No autonomous LLM routing or Agentic graphs. |
