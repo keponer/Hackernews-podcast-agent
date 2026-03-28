@@ -1,3 +1,6 @@
+from src.pipeline.audio_step import generate_audio
+from src.pipeline.content_step import collect_content
+from src.pipeline.podcast_step import generate_podcasts
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -5,16 +8,29 @@ logger = get_logger(__name__)
 
 def run_weekly_pipeline(story_count: int = 10) -> None:
     """Executes the deterministic weekly podcast generation pipeline."""
+    logger.info("Starting HackerNews Pipeline for %d stories...", story_count)
 
-    logger.info(f"Starting HackerNews Pipeline for {story_count} stories...")
+    try:
+        # Phase 1: Collecting Content
+        logger.info("--- Phase 1: Collecting Content ---")
+        content_data = collect_content(story_count)
+        if not content_data:
+            logger.error("No content collected. Halting pipeline.")
+            return
 
-    # TODO: Implement Phase 1: Collecting Content
-    logger.info("Phase 1: Collecting Content")
+        # Phase 2: Generating Podcast Scripts
+        logger.info("--- Phase 2: Generating Podcast Scripts ---")
+        podcast_scripts = generate_podcasts(content_data)
 
-    # TODO: Implement Phase 2: Generating Podcast Scripts
-    logger.info("Phase 2: Generating Podcast Scripts")
+        # Phase 3: Synthesizing Audio
+        logger.info("--- Phase 3: Synthesizing Audio ---")
+        audio_files = generate_audio(podcast_scripts)
 
-    # TODO: Implement Phase 3: Synthesizing Audio
-    logger.info("Phase 3: Synthesizing Audio")
+        logger.info(
+            "Pipeline complete! Successfully generated %d podcast episodes.",
+            len(audio_files),
+        )
 
-    logger.info("Pipeline complete!")
+    except Exception as e:
+        logger.error("Catastrophic error during pipeline execution: %s", e)
+        raise
