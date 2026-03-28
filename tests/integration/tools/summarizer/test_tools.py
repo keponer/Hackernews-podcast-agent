@@ -2,12 +2,11 @@
 
 These tests call the real SummarizerRealClient, which connects to the local
 LLM server (llama.cpp / LM Studio) via the OpenAI-compatible endpoint.
-Set RUN_LLM_INTEGRATION_TESTS=true in your environment to run these tests.
+Set RUN_LLM_INTEGRATION_TESTS=true in your environment (or .env.test) to
+run these tests.
 """
 
 import os
-from collections.abc import Generator
-from unittest.mock import patch
 
 import pytest
 
@@ -52,19 +51,9 @@ _SKIP_REASON = (
 )
 
 
-@pytest.fixture()
-def disable_mock_mode() -> Generator[None, None, None]:
-    """Patch MOCK_SUMMARIZER_TOOLS=false so tests use the real LLM client."""
-    with patch.dict(os.environ, {"MOCK_SUMMARIZER_TOOLS": "false"}):
-        from src.config.summarizer_settings import summarizer_settings
-
-        with patch.object(summarizer_settings, "MOCK_SUMMARIZER_TOOLS", False):
-            yield
-
-
 @pytest.mark.integration
 @pytest.mark.skipif(not _RUN_LLM_TESTS, reason=_SKIP_REASON)
-def test_summarize_article_real_llm(disable_mock_mode: None) -> None:  # noqa: ARG001
+def test_summarize_article_real_llm() -> None:
     """summarize_article calls the real local LLM and returns a valid ArticleSummary.
 
     Requires a running local LLM server at LOCAL_LLM_API_BASE (default:
@@ -89,7 +78,7 @@ def test_summarize_article_real_llm(disable_mock_mode: None) -> None:  # noqa: A
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _RUN_LLM_TESTS, reason=_SKIP_REASON)
-def test_summarize_comments_real_llm(disable_mock_mode: None) -> None:  # noqa: ARG001
+def test_summarize_comments_real_llm() -> None:
     """summarize_comments calls the real local LLM and returns a valid CommentsSummary.
 
     Requires a running local LLM server at LOCAL_LLM_API_BASE (default:

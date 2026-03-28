@@ -10,14 +10,7 @@ from src.tools.scriptwriter.models import DialogueTurn, PodcastScript, RoundupSc
 from src.tools.tts.tools import generate_roundup_audio, generate_story_audio
 
 
-@pytest.fixture
-def run_real_tts(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Force the TTS client factory to return the real HTTP client."""
-    monkeypatch.setenv("MOCK_TTS_TOOLS", "false")
-
-
 @pytest.mark.integration
-@pytest.mark.usefixtures("run_real_tts")
 def test_generate_story_audio_integration() -> None:
     """Test generating audio for a story using the real local TTS server."""
     script = PodcastScript(
@@ -44,7 +37,6 @@ def test_generate_story_audio_integration() -> None:
 
 
 @pytest.mark.integration
-@pytest.mark.usefixtures("run_real_tts")
 def test_generate_roundup_audio_integration() -> None:
     """Test generating audio for a roundup using the real local TTS server."""
     script = RoundupScript(

@@ -1,25 +1,9 @@
 """Integration tests for the Scraper Tool."""
 
-import os
-from collections.abc import Generator
-from unittest.mock import patch
-
 import pytest
 
 from src.tools.scraper.models import ArticleContent
 from src.tools.scraper.tools import scrape_article
-
-
-@pytest.fixture(autouse=True)
-def disable_mock_mode() -> Generator[None, None, None]:
-    """Ensure all tests in this file run with MOCK_SCRAPER_TOOLS disabled
-    to hit the real API."""
-    with patch.dict(os.environ, {"MOCK_SCRAPER_TOOLS": "false"}):
-        from src.config.settings import settings
-
-        # We must also mock the internal settings object since it's already instantiated
-        with patch.object(settings, "MOCK_SCRAPER_TOOLS", False):
-            yield
 
 
 @pytest.mark.integration
