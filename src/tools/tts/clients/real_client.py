@@ -33,10 +33,12 @@ class TTSRealClient(TTSClient):
         """Initialize the SDK client pointing at the local server."""
         super().__init__()
         # A real API key isn't needed for the local spike server
+        # We use a long timeout for TTS generation as it can be slow
         self.client = OpenAI(
             base_url=tts_settings.TTS_ENDPOINT,
             api_key="local-tts-key-not-used",
-            http_client=httpx.Client(),
+            timeout=tts_settings.TTS_TIMEOUT,
+            http_client=httpx.Client(timeout=tts_settings.TTS_TIMEOUT),
         )
 
     def _format_script_text(self, script: PodcastScript | RoundupScript) -> str:
