@@ -33,6 +33,7 @@ def run_server() -> None:
         # Silence HuggingFace deadlocks warnings on multiprocessing
         os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
+        import numpy as np
         import soundfile as sf
         import torch
         import uvicorn
@@ -65,12 +66,11 @@ def run_server() -> None:
     print("Loading processor...")
     processor = VibeVoiceProcessor.from_pretrained(model_path)
     print("Loading model...")
-    # Use bfloat16 on MPS if possible, it's more stable than float16 and uses less RAM than float32
-    target_dtype = torch.float32
     if device == "cuda":
         target_dtype = torch.float16
     elif device == "mps":
-        # Fall back to float32 on MPS because bfloat16/float16 causes NaNs in multinomial during generation
+        # Fall back to float32 on MPS because bfloat16/float16 causes NaNs
+        # in multinomial during generation
         target_dtype = torch.float32
 
     model = VibeVoiceForConditionalGenerationInference.from_pretrained(
@@ -80,12 +80,12 @@ def run_server() -> None:
     ).to(device)
     model.eval()
 
-    print("✅ Model loaded successfully and ready for requests.")
-
     def _chunk_text(text: str) -> list[str]:
         return [p.strip() for p in text.split("\n") if p.strip()]
 
-    def _generate_audio_segment(segment: str, voice_path: str | None) -> "np.ndarray": # type: ignore
+    from typing import Any
+
+    def _generate_audio_segment(segment: str, voice_path: str | None) -> Any:
         script = segment
         voice_samples = [voice_path] if voice_path else None
 
@@ -93,16 +93,23 @@ def run_server() -> None:
             text=script, voice_samples=voice_samples, return_tensors="pt"
         )
         inputs = {
-            k: (v.to(device, dtype=target_dtype) if v.is_floating_point() else v.to(device))
-            if isinstance(v, torch.Tensor) else v
+            k: (
+                (
+                    v.to(device, dtype=target_dtype)
+                    if v.is_floating_point()
+                    else v.to(device)
+                )
+                if isinstance(v, torch.Tensor)
+                else v
+            )
             for k, v in inputs.items()
         }
 
         outputs = model.generate(
             **inputs,
             tokenizer=processor.tokenizer,
-            max_new_tokens=4096, # Set a sane limit per chunk
-            use_cache=True,      # CRITICAL: This reuses previous math
+            max_new_tokens=4096,  # Set a sane limit per chunk
+            use_cache=True,  # CRITICAL: This reuses previous math
             cfg_scale=1.3,
             temperature=0.7,
             do_sample=True,
@@ -168,18 +175,23 @@ def run_server() -> None:
 
             segments = _chunk_text(request.input)
 
-            import numpy as np
             all_audio_data = []
 
-            print(f"Divided input into {len(segments)} segments. Generating Audio using voice: {voice_path}...")
+            print(
+                f"Divided input into {len(segments)} segments. "
+                f"Generating Audio using voice: {voice_path}..."
+            )
 
             for i, segment in enumerate(segments):
-                print(f"  -> Generating segment {i+1}/{len(segments)} ({len(segment)} chars)...")
+                print(
+                    f"  -> Generating segment {i+1}/{len(segments)} "
+                    f"({len(segment)} chars)..."
+                )
                 audio_data = _generate_audio_segment(segment, voice_path)
                 all_audio_data.append(audio_data)
 
             sample_rate = 24000  # Standard for VibeVoice
-            
+
             if all_audio_data:
                 final_audio_data = np.concatenate(all_audio_data)
             else:
