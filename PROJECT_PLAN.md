@@ -150,10 +150,10 @@ flowchart LR
 
 ### Phase 5 — Runner & Delivery
 
-- [ ] CLI entry point (`src/main.py`)
-- [ ] Finalize configuration and `.env.example`
-- [ ] Update `README.md` with usage & scheduling instructions
-- [ ] Set up weekly scheduling (cron or equivalent)
+- [x] CLI entry point (`src/main.py`)
+- [x] Finalize configuration and `.env.example`
+- [x] Update `README.md` with usage instructions
+- [ ] Set up weekly scheduling (cron or equivalent) - *Skipped intentionally: relying on external tools for scheduling.*
 
 ### Spikes & Research
 

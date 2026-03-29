@@ -58,6 +58,19 @@ This project uses **LangGraph** to build a robust, stateful agentic workflow. It
    LOCAL_LLM_MODEL=local-model
    ```
 
+### Running the Pipeline
+
+Once you have set up the `.env` file and both Jina AI Reader and Local LLM are available, you can start the podcast generation pipeline by running:
+
+```bash
+make run
+```
+
+Alternatively, you can run the CLI script directly to customize the number of stories processed:
+```bash
+python -m src.main --stories 5
+```
+
 ### Development
 
 The project uses a `Makefile` to standardize development tasks:
