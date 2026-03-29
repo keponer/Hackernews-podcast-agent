@@ -1,7 +1,7 @@
 """Pipeline Step 1: Content Collection."""
 
 from src.pipeline.models import StoryContent
-from src.tools.hackernews import fetch_comments, fetch_top_stories
+from src.tools.hackernews import fetch_comments, fetch_weekly_stories
 from src.tools.scraper import scrape_article
 from src.utils.logger import get_logger
 
@@ -23,14 +23,14 @@ def collect_content(story_count: int = 10) -> list[StoryContent]:
     logger.info("Phase 1: Collecting Content for %d stories", story_count)
 
     try:
-        top_stories = fetch_top_stories.invoke({"count": story_count})
+        weekly_top_stories = fetch_weekly_stories.invoke({"count": story_count})
     except Exception as e:
-        logger.error("Failed to fetch top stories: %s", e)
+        logger.error("Failed to fetch weekly top stories: %s", e)
         return []
 
     processed_stories: list[StoryContent] = []
 
-    for story in top_stories:
+    for story in weekly_top_stories:
         logger.info("Processing story ID %d: %s", story.id, story.title)
 
         article = None
