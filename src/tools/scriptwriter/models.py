@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 class DialogueTurn(BaseModel):
     """A single turn of dialog in a podcast script."""
 
-    speaker: str = Field(description="The name of the speaker (e.g., 'Host').")
+    speaker: str = Field(description="The name of the speaker (e.g., 'Speaker 1').")
     text: str = Field(description="The exact words the speaker should say.")
 
 
