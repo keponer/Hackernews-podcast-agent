@@ -34,19 +34,19 @@ type-check:
 	mypy .
 
 test:
-	pytest -m "not e2e"
+	pytest -s --log-cli-level=INFO -m "not e2e"
 
 test-unit:
-	pytest tests/unit
+	pytest -s --log-cli-level=INFO tests/unit
 
 test-integration:
-	pytest tests/integration -v
+	pytest -s --log-cli-level=INFO tests/integration -v
 
 test-e2e:
-	pytest tests/e2e -v -m e2e
+	pytest -s --log-cli-level=INFO tests/e2e -v -m e2e
 
 test-verbose:
-	pytest -v
+	pytest -s --log-cli-level=INFO -v
 
 check: lint format-check type-check test
 
