@@ -53,6 +53,8 @@ python_files = "test_*.py"
 asyncio_mode = "auto"
 markers = [
     "integration: marks tests as integration tests that require external services",
+    "e2e: marks tests as end-to-end",
+    "slow: marks tests as slow",
 ]
 filterwarnings = [
     # LangChain's with_structured_output() attaches the parsed Pydantic object to a

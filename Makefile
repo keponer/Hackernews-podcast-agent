@@ -10,6 +10,7 @@ help:
 	@echo "  make test         - Run all tests"
 	@echo "  make test-unit    - Run unit tests only"
 	@echo "  make test-integration - Run integration tests"
+	@echo "  make test-e2e     - Run end-to-end tests"
 	@echo "  make test-verbose - Run all tests with verbose output"
 	@echo "  make check        - Run all quality checks (lint + format-check + type-check)"
 	@echo "  make clean        - Remove generated files and caches"
@@ -33,13 +34,16 @@ type-check:
 	mypy .
 
 test:
-	pytest
+	pytest -m "not e2e"
 
 test-unit:
 	pytest tests/unit
 
 test-integration:
 	pytest tests/integration -v
+
+test-e2e:
+	pytest tests/e2e -v -m e2e
 
 test-verbose:
 	pytest -v

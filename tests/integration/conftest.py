@@ -37,9 +37,9 @@ def _reload_settings_singletons() -> None:
     ``os.environ`` we need to recreate those instances so they pick up
     the overridden values.
     """
+    import src.config.scriptwriter_settings as _scriptwriter_mod
     import src.config.settings as _settings_mod
     import src.config.summarizer_settings as _summarizer_mod
-    import src.config.scriptwriter_settings as _scriptwriter_mod
     import src.config.tts_settings as _tts_mod
 
     _settings_mod.settings = _settings_mod.Settings()
