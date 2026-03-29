@@ -35,6 +35,10 @@ class TTSSettings(BaseSettings):
     # Mock toggle — set true to bypass the live server during tests/dev
     MOCK_TTS_TOOLS: bool = False
 
+    # Timeout for the TTS API request (in seconds)
+    # Generation can be very slow for long scripts, so a generous timeout is needed.
+    TTS_TIMEOUT: float = 1800.0
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
