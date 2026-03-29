@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from src.config.settings import settings
 from src.pipeline.audio_step import generate_audio
 from src.pipeline.content_step import collect_content
 from src.pipeline.podcast_step import generate_podcasts
@@ -27,8 +30,18 @@ def run_weekly_pipeline(story_count: int = 10) -> list[AudioFile]:
         logger.info("--- Phase 3: Synthesizing Audio ---")
         audio_files = generate_audio(podcast_scripts)
 
+        if audio_files:
+            logger.info("Saving generated audio files to %s", settings.OUTPUT_DIR)
+            output_dir = Path(settings.OUTPUT_DIR)
+            output_dir.mkdir(parents=True, exist_ok=True)
+            for audio in audio_files:
+                file_path = output_dir / audio.filename
+                with file_path.open("wb") as f:
+                    f.write(audio.audio_bytes)
+                logger.debug("Saved %s", file_path)
+
         logger.info(
-            "Pipeline complete! Successfully generated %d podcast episodes.",
+            "Pipeline complete! Successfully generated and saved %d podcast episodes.",
             len(audio_files),
         )
         return audio_files
