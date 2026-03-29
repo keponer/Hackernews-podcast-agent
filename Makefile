@@ -13,6 +13,7 @@ help:
 	@echo "  make test-e2e     - Run end-to-end tests"
 	@echo "  make test-verbose - Run all tests with verbose output"
 	@echo "  make check        - Run all quality checks (lint + format-check + type-check)"
+	@echo "  make run          - Run the podcast generation pipeline"
 	@echo "  make clean        - Remove generated files and caches"
 
 venv:
@@ -49,6 +50,9 @@ test-verbose:
 	pytest -s --log-cli-level=INFO -v
 
 check: lint format-check type-check test
+
+run:
+	python -m src.main
 
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
