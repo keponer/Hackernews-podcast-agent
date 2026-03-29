@@ -24,7 +24,14 @@ import sys
 
 def run_server() -> None:
     try:
+        import gc
         import io
+        import os
+
+        # Aggressively release MPS memory back to the OS instead of caching it
+        os.environ["PYTORCH_MPS_HIGH_WATERMARK_RATIO"] = "0.0"
+        # Silence HuggingFace deadlocks warnings on multiprocessing
+        os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
         import soundfile as sf
         import torch
@@ -58,12 +65,68 @@ def run_server() -> None:
     print("Loading processor...")
     processor = VibeVoiceProcessor.from_pretrained(model_path)
     print("Loading model...")
+    # Use bfloat16 on MPS if possible, it's more stable than float16 and uses less RAM than float32
+    target_dtype = torch.float32
+    if device == "cuda":
+        target_dtype = torch.float16
+    elif device == "mps":
+        # Fall back to float32 on MPS because bfloat16/float16 causes NaNs in multinomial during generation
+        target_dtype = torch.float32
+
     model = VibeVoiceForConditionalGenerationInference.from_pretrained(
         model_path,
-        torch_dtype=torch.float16 if device in ["cuda", "mps"] else torch.float32,
+        torch_dtype=target_dtype,
+        low_cpu_mem_usage=True,
     ).to(device)
+    model.eval()
 
     print("✅ Model loaded successfully and ready for requests.")
+
+    def _chunk_text(text: str) -> list[str]:
+        return [p.strip() for p in text.split("\n") if p.strip()]
+
+    def _generate_audio_segment(segment: str, voice_path: str | None) -> "np.ndarray": # type: ignore
+        script = segment
+        voice_samples = [voice_path] if voice_path else None
+
+        inputs = processor(
+            text=script, voice_samples=voice_samples, return_tensors="pt"
+        )
+        inputs = {
+            k: (v.to(device, dtype=target_dtype) if v.is_floating_point() else v.to(device))
+            if isinstance(v, torch.Tensor) else v
+            for k, v in inputs.items()
+        }
+
+        outputs = model.generate(
+            **inputs,
+            tokenizer=processor.tokenizer,
+            max_new_tokens=4096, # Set a sane limit per chunk
+            use_cache=True,      # CRITICAL: This reuses previous math
+            cfg_scale=1.3,
+            temperature=0.7,
+            do_sample=True,
+        )
+
+        audio_tensor = outputs.speech_outputs
+        if isinstance(audio_tensor, (list, tuple)):
+            audio_tensor = audio_tensor[0]
+        audio_data = audio_tensor.view(-1).cpu().float().numpy()
+
+        # CLEANUP: This is the critical part per segment
+        # Delete large objects explicitly
+        del outputs
+        del audio_tensor
+        del inputs
+
+        # Clear the Mac-specific MPS cache
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+
+        # Force Python to clean up any leftover references
+        gc.collect()
+
+        return audio_data
 
     # Standard OpenAI TTS Request Schema
     class OpenAITTSRequest(BaseModel):
@@ -75,77 +138,61 @@ def run_server() -> None:
 
     @app.post("/v1/audio/speech")
     async def generate_speech(request: OpenAITTSRequest) -> Response:
-        print(
-            f"Received OpenAI-style request for voice '{request.voice}':"
-            f" '{request.input[:50]}...'"
-        )
+        print(f"Processing request for: {request.voice}")
 
-        # Determine voice sample path
-        from pathlib import Path
+        # 1. Use inference_mode to strictly prevent memory growth from graphs
+        with torch.inference_mode():
+            # Determine voice sample path
+            from pathlib import Path
 
-        voice_path_obj = Path(f"scripts/voices/{request.voice}.wav")
-        if not voice_path_obj.exists():
-            print(
-                f"⚠️ Voice sample not found at {voice_path_obj},"
-                " using first available."
-            )
-            voices_dir = Path("scripts/voices")
-            available_voices = [f for f in voices_dir.iterdir() if f.suffix == ".wav"]
-            voice_path: str | None = (
-                str(available_voices[0]) if available_voices else None
-            )
-        else:
-            voice_path = str(voice_path_obj)
+            voice_path_obj = Path(f"scripts/voices/{request.voice}.wav")
+            if not voice_path_obj.exists():
+                print(
+                    f"⚠️ Voice sample not found at {voice_path_obj},"
+                    " using first available."
+                )
+                voices_dir = Path("scripts/voices")
+                available_voices = [
+                    f for f in voices_dir.iterdir() if f.suffix == ".wav"
+                ]
+                voice_path: str | None = (
+                    str(available_voices[0]) if available_voices else None
+                )
+            else:
+                voice_path = str(voice_path_obj)
 
-        # Fix seed for consistent generation
-        torch.manual_seed(42)
-        if torch.cuda.is_available():
-            torch.cuda.manual_seed_all(42)
+            # Fix seed for consistent generation
+            torch.manual_seed(42)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(42)
 
-        # Format script for VibeVoice — "Speaker 1" is normalised to index 0,
-        # matching the first provided voice sample.
-        script = f"Speaker 1: {request.input}"
+            segments = _chunk_text(request.input)
 
-        # Prepare inputs with voice samples for cloning
-        voice_samples = [voice_path] if voice_path else None
+            import numpy as np
+            all_audio_data = []
 
-        # Process inputs
-        inputs = processor(
-            text=script, voice_samples=voice_samples, return_tensors="pt"
-        )
-        inputs = {
-            k: v.to(device) if isinstance(v, torch.Tensor) else v
-            for k, v in inputs.items()
-        }
+            print(f"Divided input into {len(segments)} segments. Generating Audio using voice: {voice_path}...")
 
-        # Generate Audio
-        print(f"Generating Audio using voice: {voice_path}...")
+            for i, segment in enumerate(segments):
+                print(f"  -> Generating segment {i+1}/{len(segments)} ({len(segment)} chars)...")
+                audio_data = _generate_audio_segment(segment, voice_path)
+                all_audio_data.append(audio_data)
 
-        # Using official recommended parameters for VibeVoice-1.5B
-        outputs = model.generate(
-            **inputs,
-            tokenizer=processor.tokenizer,
-            max_length=1024,
-            show_progress_bar=True,
-            cfg_scale=1.3,  # Official default
-            temperature=0.8,  # Slightly lower for more stability
-            do_sample=True,  # Essential for natural speech
-        )
-        audio_tensor = outputs.speech_outputs[0]
+            sample_rate = 24000  # Standard for VibeVoice
+            
+            if all_audio_data:
+                final_audio_data = np.concatenate(all_audio_data)
+            else:
+                # Fallback to empty audio if input was empty
+                final_audio_data = np.zeros(0, dtype=np.float32)
 
-        # Determine sample rate and get byte array
-        sample_rate = (
-            processor.audio_processor.sampling_rate
-            if hasattr(processor, "audio_processor")
-            else 24000
-        )
-        audio_data = audio_tensor.view(-1).cpu().float().numpy()
+            # Save to buffer
+            buffer = io.BytesIO()
+            sf.write(buffer, final_audio_data, sample_rate, format="wav")
+            buffer.seek(0)
+            content = buffer.read()
 
-        buffer = io.BytesIO()
-        sf.write(buffer, audio_data, sample_rate, format="wav")
-        buffer.seek(0)
-
-        return Response(content=buffer.read(), media_type="audio/wav")
+            return Response(content=content, media_type="audio/wav")
 
     uvicorn.run(app, host="0.0.0.0", port=8000)
 
