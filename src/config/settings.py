@@ -19,8 +19,8 @@ class Settings(BaseSettings):
     MOCK_HACKERNEWS_TOOLS: bool = False
     MOCK_SCRAPER_TOOLS: bool = False
 
-    # HN Client selection ("firebase" or "algolia")
-    HN_CLIENT: str = "firebase"
+    # HN Client selection ("firebase", "algolia", or "hybrid")
+    HN_CLIENT: str = "hybrid"
 
     # Optional — LangSmith Tracing
     LANGCHAIN_TRACING_V2: bool = False

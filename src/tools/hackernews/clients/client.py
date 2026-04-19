@@ -45,6 +45,11 @@ def get_client() -> HackerNewsClient:
 
         return HackerNewsAlgoliaClient()
 
+    if settings.HN_CLIENT == "hybrid":
+        from src.tools.hackernews.clients.hybrid_client import HackerNewsHybridClient
+
+        return HackerNewsHybridClient()
+
     from src.tools.hackernews.clients.firebase_client import HackerNewsFirebaseClient
 
     return HackerNewsFirebaseClient()
