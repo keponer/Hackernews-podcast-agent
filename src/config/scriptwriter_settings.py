@@ -22,19 +22,19 @@ class ScriptWriterSettings(BaseSettings):
     MOCK_SCRIPTWRITER_TOOLS: bool = False
 
     # Output token cap — bounded to prevent unbounded local LLM generation.
-    SCRIPTWRITER_MAX_TOKENS: int = 4096
+    SCRIPTWRITER_MAX_TOKENS: int = 16384
 
     # Constraints for single-story scripts
     STORY_SCRIPT_MIN_TURNS: int = 10
-    STORY_SCRIPT_MAX_TURNS: int = 30
+    STORY_SCRIPT_MAX_TURNS: int = 1000
     STORY_SCRIPT_MIN_WORDS: int = 1000
     STORY_SCRIPT_MAX_WORDS: int = 1500
 
     # Constraints for weekly roundup scripts
     ROUNDUP_SCRIPT_MIN_TURNS: int = 10
-    ROUNDUP_SCRIPT_MAX_TURNS: int = 100
-    ROUNDUP_SCRIPT_MIN_WORDS: int = 3500
-    ROUNDUP_SCRIPT_MAX_WORDS: int = 5000
+    ROUNDUP_SCRIPT_MAX_TURNS: int = 1000
+    ROUNDUP_SCRIPT_MIN_WORDS: int = 1500
+    ROUNDUP_SCRIPT_MAX_WORDS: int = 3000
 
     model_config = SettingsConfigDict(
         env_file=".env",
