@@ -72,6 +72,7 @@ flowchart LR
 | `summarizer/` | Summarize articles and comments using local LLM |
 | `scriptwriter/` | Generate podcast dialog scripts using local LLM |
 | `tts/` | Convert scripts to audio using a TTS-specialized LLM |
+| `audio_converter/` | Compress WAV audio files into MP3 format |
 
 ### Pipeline (under `src/pipeline/`)
 
@@ -139,6 +140,9 @@ flowchart LR
   - [x] Convert scripts → audio files
   - [x] Naming and metadata for output files
   - [x] Unit tests
+- [x] Audio compression service (`src/services/audio_converter/`)
+  - [x] Convert WAV -> MP3 via pydub
+  - [x] Unit tests
 
 ### Phase 4 — Pipeline Orchestration
 
@@ -190,7 +194,7 @@ flowchart LR
 | 1 | **Local LLM** | **Generic OpenAI Compatible** (e.g. LM Studio, llama.cpp) for summarization and script generation |
 | 2 | **TTS** | Local model — **VibeVoice** (Selected for long-term consistency and multi-speaker podcast format) |
 | 3 | **Podcast format** | **Single narrator** initially; extend to 2 hosts later |
-| 4 | **Audio format** | **`.wav`** via VibeVoice HTTP API |
+| 4 | **Audio format** | **`.mp3`** (Compressed from `.wav` via `audio_converter` service) |
 | 5 | **Scheduling** | **To be spiked** |
 | 6 | **Story filtering** | By **score/ranking**, skip job postings; extensible filter system for future skip rules |
 | 7 | **Orchestration** | **Deterministic Python pipeline**. No autonomous LLM routing or Agentic graphs. |
