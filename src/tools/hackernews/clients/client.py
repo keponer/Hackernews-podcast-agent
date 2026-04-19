@@ -38,6 +38,13 @@ def get_client() -> HackerNewsClient:
 
         return HackerNewsMockClient()
 
-    from src.tools.hackernews.clients.real_client import HackerNewsRealClient
+    if settings.HN_CLIENT == "algolia":
+        from src.tools.hackernews.clients.algolia_client import (
+            HackerNewsAlgoliaClient,
+        )
 
-    return HackerNewsRealClient()
+        return HackerNewsAlgoliaClient()
+
+    from src.tools.hackernews.clients.firebase_client import HackerNewsFirebaseClient
+
+    return HackerNewsFirebaseClient()

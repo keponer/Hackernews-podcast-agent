@@ -1,4 +1,4 @@
-"""Real implementation of the Hacker News API client."""
+"""Firebase implementation of the Hacker News API client."""
 
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -16,7 +16,7 @@ _HN_BASE_URL = "https://hacker-news.firebaseio.com/v0"
 _HTTP_TIMEOUT = 10.0
 
 
-class HackerNewsRealClient(HackerNewsClient):
+class HackerNewsFirebaseClient(HackerNewsClient):
     """Implementation that calls the live HN Firebase API."""
 
     def _fetch_item(self, session: requests.Session, item_id: int) -> dict | None:  # type: ignore[type-arg]
