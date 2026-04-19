@@ -2,6 +2,9 @@
 
 # Hacker News
 # Scraper
+# Audio Converter
+from src.services.audio_converter.models import CompressedAudio
+from src.services.audio_converter.service import compress_audio
 from src.services.scraper.models import ArticleContent
 from src.services.scraper.service import scrape_article
 
@@ -54,4 +57,7 @@ __all__ = [
     "AudioFile",
     "generate_story_audio",
     "generate_roundup_audio",
+    # Audio Converter
+    "CompressedAudio",
+    "compress_audio",
 ]
