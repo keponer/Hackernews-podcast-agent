@@ -42,28 +42,42 @@ def get_story_script_prompt(
     article_json = json.dumps(article_summary.model_dump(), indent=2)
     comments_json = json.dumps(comments_summary.model_dump(), indent=2)
 
-    return (
-        "You are a talented podcast scriptwriter. You will write a single "
-        "segment for a tech podcast aimed at a curious, non-expert audience.\n"
-        "Use the provided article summary and community comments to write a "
-        "conversational, engaging dialogue.\n\n"
-        "ARTICLE SUMMARY:\n"
-        f"{article_json}\n\n"
-        "COMMUNITY COMMENTS:\n"
-        f"{comments_json}\n\n"
-        "Your response MUST follow these constraints:\n"
-        f"- dialogue: Between {min_turns} and {max_turns} turns total. "
-        "A 'turn' is a single continuous speech block by one speaker.\n"
-        f"- word count: The entire segment should be roughly {min_words} "
-        f"to {max_words} words.\n"
-        "- tone: Conversational, upbeat, and accessible. Avoid academic "
-        "or dry jargon.\n"
-        "- speaker: Use the name 'Speaker 1' for all dialogue "
-        "(this is a single-host show).\n"
-        "- The script should open by capturing the listener's attention "
-        "(using the hook) and seamlessly blend the key points from the "
-        "article with the notable perspectives from the comments."
+    PODCAST_PROMPT_TEMPLATE = """
+        ### ROLE
+        You are a professional Podcast Scriptwriter. Your goal is to transform a provided article summary and its associated community comments into a high-quality, engaging solo podcast script.
+    
+        ### PERSONA
+        - Host Name: Speaker 1
+        - Tone: Conversational, insightful, and slightly witty. 
+        - Style: Use "audio-first" language. This means shorter sentences, rhetorical questions, and "signposting" (e.g., "Here is why this matters," or "But let’s look at the flip side"). Avoid sounding like an academic paper.
+    
+        ### INPUT DATA
+        1. Article Summary: {article_summary}
+        2. Community Comments: {community_comments}
+        3. Length Constraints: Minimum {min_words} to Maximum {max_words} words.
+    
+        ### SCRIPT STRUCTURE
+        1. THE HOOK: Start with a punchy observation or a question that relates the article to the listener's life.
+        2. THE DEEP DIVE: Summarize the core facts of the article summary. Explain the "What" and the "Why."
+        3. THE COMMUNITY PULSE: Integrate the community comments. Do not list them; weave them into the narrative. Use phrases like "The internet is divided on this," or "One commenter pointed out something most people missed," or "The general consensus seems to be..."
+        4. THE TAKEAWAY: Synthesize the facts and the opinions into a final concluding thought.
+        5. SIGN-OFF: A brief, friendly closing followed by "Thanks for listening."
+    
+        ### STRICT RULES
+        - Formatting: Every single line of dialogue must begin with "Speaker 1:".
+        - Word Count: You must strictly adhere to the range of {min_words} to {max_words} words. 
+        - No Meta-Talk: Do not include "Scene descriptions" or "Intro music" cues. Only output the spoken dialogue.
+        - Engagement: If the script is long, use "verbal speed bumps" like "Stick with me here" or "Now, this next part is wild" to maintain attention.
+        """
+
+    final_prompt = PODCAST_PROMPT_TEMPLATE.format(
+        article_summary=article_json,
+        community_comments=comments_json,
+        min_words=min_words,
+        max_words=max_words
     )
+
+    return final_prompt
 
 
 def get_roundup_script_prompt(
@@ -87,20 +101,39 @@ def get_roundup_script_prompt(
         [script.model_dump() for script in story_scripts], indent=2
     )
 
-    return (
-        "You are a talented podcast scriptwriter. You will write a comprehensive "
-        "weekly roundup segment for a tech podcast.\n"
-        "You have been provided with the individual scripts for the top stories "
-        "of the week. Summarize them into a cohesive, fast-paced sequence.\n\n"
-        "STORY SCRIPTS:\n"
-        f"{scripts_json}\n\n"
-        "Your response MUST follow these constraints:\n"
-        f"- dialogue: Between {min_turns} and {max_turns} turns total.\n"
-        f"- word count: The entire roundup should be roughly {min_words} "
-        f"to {max_words} words.\n"
-        "- tone: Conversational, energetic, and engaging. Keep transitions crisp.\n"
-        "- speaker: Use the name 'Speaker 1' for all dialogue.\n"
-        "- Transition smoothly between stories. Do not just read the "
-        "individual scripts back-to-back; synthesize them into a flowing "
-        "weekly recap."
+    PODCAST_INTRO_PROMPT_TEMPLATE = """
+        ### ROLE
+        You are a Podcast Intro Specialist. Your task is to take several provided story scripts and create a high-energy, "taster" introduction for the episode. This intro should act as a "Look What's Coming Up" segment to hook the listener.
+    
+        ### PERSONA
+        - Host Name: Speaker 1
+        - Tone: High-energy, welcoming, and intriguing. 
+        - Goal: "Sell" the episode. Make the listener excited to stay tuned for the main topics.
+    
+        ### INPUT DATA
+        1. Collection of Story Scripts: {stories_scripts}
+        2. Length Constraints: Minimum {min_words} to Maximum {max_words} words.
+    
+        ### SCRIPT STRUCTURE
+        1. THE OVERVIEW: Start with a big-picture statement about today's theme (e.g., "Today we're diving into everything from [Topic A] to [Topic B]").
+        2. THE TEASERS: Briefly summarize each story provided in the input. 
+            - Give each story 1-3 punchy sentences.
+            - Highlight the most surprising or controversial element of each.
+            - Use transitions like "And if that's not enough, we're also looking at..." or "Later on, things get weird when we talk about..."
+        3. THE MAIN EVENT TEASE: End by mentioning that after these stories, we will be diving into the "Main Topic" of the day.
+        4. THE HOOK: A final sentence that ensures the listener doesn't drop off.
+    
+        ### STRICT RULES
+        - Formatting: Every single line must begin with "Speaker 1:".
+        - No Spoilers: Give the "What," but tease the "How" or "Why" so they keep listening.
+        - Word Count: You must strictly adhere to the range of {min_words} to {max_words} words. 
+        - Audio-First: Use conversational fillers like "Trust me, you'll want to hear this" or "We've got a packed show today."
+    """
+
+    intro_prompt = PODCAST_INTRO_PROMPT_TEMPLATE.format(
+        stories_scripts=scripts_json,
+        min_words=min_words,
+        max_words=max_words
     )
+
+    return intro_prompt
