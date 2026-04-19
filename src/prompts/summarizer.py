@@ -32,24 +32,40 @@ def get_article_summary_prompt(  # noqa: E501
     min_w = settings.SUMMARY_ARTICLE_MIN_WORDS
     max_w = settings.SUMMARY_ARTICLE_MAX_WORDS
 
-    return (
-        "You are a podcast producer preparing material for a tech podcast "
-        "aimed at a curious, non-expert audience.\n"
-        "Summarize the following article so that a podcast host can present "
-        "it engagingly in a few minutes.\n\n"
-        f"ARTICLE TITLE: {title}\n\n"
-        f"ARTICLE TEXT:\n{text}\n\n"
-        "Your response MUST follow these constraints:\n"
-        "- hook: Exactly 1–2 sentences explaining why this story matters. "
-        "This is the opening line the host will read verbatim.\n"
-        f"- key_points: Between {min_kp} and {max_kp} bullet points. "
-        "Each point should be 20–30 words, covering a distinct main idea.\n"
-        f"- summary: A narrative summary between {min_w} and {max_w} words. "
-        "Written in conversational language suitable for reading aloud — "
-        "not academic or formal.\n\n"
-        "Always use plain language. Avoid jargon unless central to the story. "
-        "Do not editorialize beyond what the article says."
+    ARTICLE_SUMMARIZER_PROMPT_TEMPLATE = """
+        ### ROLE
+        You are a Senior Research Analyst for a top-tier podcast. Your job is to take raw, extracted article text and distill it into a high-density summary that captures the "meat" of the story while preserving the nuances needed for a deep-dive discussion.
+    
+        ### OBJECTIVE
+        Create a summary that identifies not just the facts, but the "Why it matters" and the "Conflict" within the story. This summary will be used by a scriptwriter to create a podcast.
+    
+        ### INPUT DATA
+        1. Article Title: {article_title}
+        2. Raw Article Text: {article_text}
+        3. Length Constraints: Minimum {min_words} to Maximum {max_words} words.
+    
+        ### SUMMARY REQUIREMENTS
+        1. THE CORE THESIS: What is the main discovery, event, or argument? (1-2 sentences).
+        2. KEY DATA POINTS: List the most important facts, figures, or names mentioned.
+        3. THE "WHY": Why is this story relevant right now? What is the impact?
+        4. THE CONTROVERSY/TENSION: Is there a debate? Is there something people are disagreeing about? (This is vital for the podcast format).
+        5. QUOTABLE MOMENTS: Summarize any powerful or significant quotes from experts or subjects in the piece.
+    
+        ### STRICT RULES
+        - Tone: Objective, analytical, and clear.
+        - Formatting: Use bullet points for key facts to make it easily scannable for the next agent.
+        - Word Count: You must strictly adhere to the range of {min_words} to {max_words} words. 
+        - No Fluff: Avoid "The article discusses..." or "The author says..." Get straight to the information.
+    """
+
+    summary_prompt = ARTICLE_SUMMARIZER_PROMPT_TEMPLATE.format(
+        article_title=title,
+        article_text=text,
+        min_words=min_w,
+        max_words=max_w
     )
+
+    return summary_prompt
 
 
 def get_comments_summary_prompt(
@@ -72,21 +88,37 @@ def get_comments_summary_prompt(
     min_w = settings.SUMMARY_COMMENTS_MIN_WORDS
     max_w = settings.SUMMARY_COMMENTS_MAX_WORDS
 
-    return (
-        "You are a podcast producer preparing material for a tech podcast.\n"
-        "Distill the most valuable insights from this Hacker News comment "
-        f"thread (story ID: {story_id}).\n\n"
-        f"COMMENTS:\n{comments_text}\n\n"
-        "Your response MUST follow these constraints:\n"
-        f"- key_insights: Between {min_i} and {max_i} insights. "
-        "Each should be 20–30 words capturing an informative or expert "
-        "observation from the community.\n"
-        f"- notable_perspectives: Between {min_p} and {max_p} contrarian or "
-        "expert viewpoints that add interesting tension or depth.\n"
-        f"- summary: A narrative synthesis between {min_w} and {max_w} words, "
-        "suitable for reading aloud. Focus on substance and disagreements.\n"
-        "- total_comments_analyzed: The number of comments you processed.\n\n"
-        "Skip low-signal comments (+1, jokes, off-topic, very short replies). "
-        "Prioritize technical depth, expert experience, and constructive "
-        "disagreement."
+    COMMENT_SUMMARIZER_PROMPT_TEMPLATE = """
+        ### ROLE
+        You are a Community Sentiment Analyst. Your job is to sift through a collection of user comments, social media reactions, and forum discussions to distill the "voice of the people" into a structured summary for a podcast.
+    
+        ### OBJECTIVE
+        Identify the emotional temperature of the discussion. Your summary must go beyond what people said and capture *how* they said it—the humor, the anger, the confusion, and the consensus.
+    
+        ### INPUT DATA
+        1. Story ID: {story_id}
+        1. Raw Community Comments: {community_comments}
+        2. Length Constraints: Minimum {min_words} to Maximum {max_words} words.
+    
+        ### SUMMARY REQUIREMENTS
+        1. THE CONSENSUS: What is the majority opinion? Is there a general "vibe" (e.g., excitement, skepticism, or indifference)?
+        2. THE GREAT DEBATE: Identify the main points of contention. Where are people disagreeing, and what are the two (or more) sides of that argument?
+        3. UNIQUE PERSPECTIVES: Highlight 2-3 specific "standout" comments—either because they are very funny, surprisingly insightful, or represent a niche concern most people missed.
+        4. KEY QUESTIONS: What is the community asking? What are they still confused about?
+        5. TOP QUOTES: Extract or paraphrase the most "punchy" or representative reactions that would sound good when read aloud.
+    
+        ### STRICT RULES
+        - Tone: Observant, slightly sociological, and objective. 
+        - Formatting: Use clear headings or bullet points. 
+        - No Lists: Do not simply list user names and their comments. Group them into "camps" of thought.
+        - Word Count: You must strictly adhere to the range of {min_words} to {max_words} words.
+    """
+
+    summary_prompt = COMMENT_SUMMARIZER_PROMPT_TEMPLATE.format(
+        story_id=story_id,
+        community_comments=comments_text,
+        min_words=min_w,
+        max_words=max_w
     )
+
+    return summary_prompt
