@@ -159,7 +159,7 @@ flowchart LR
 
 - [x] **Spike: TTS model selection** — Evaluate local TTS models and pick one (Decided on VibeVoice, see `docs/architecture/decisions/0002-tts-model-vibevoice.md`)
 - [x] **Spike: Audio output format** — Created `scripts/spike_vibevoice.py` to test VibeVoice inference and output format (.wav works).
-- [ ] **Spike: Scheduling strategy** — Decide between built-in scheduling vs external cron
+- [x] **Spike: Telegram Delivery Channel** — Researched Bot + Channel integration for automated audio delivery (See `docs/architecture/decisions/0003-telegram-delivery-channel.md`).
 - [ ] **Spike: Dual-host podcast format** — After single narrator works, explore 2-host dialog
 
 ### Discovered Issues & Extras
@@ -194,3 +194,4 @@ flowchart LR
 | 5 | **Scheduling** | **To be spiked** |
 | 6 | **Story filtering** | By **score/ranking**, skip job postings; extensible filter system for future skip rules |
 | 7 | **Orchestration** | **Deterministic Python pipeline**. No autonomous LLM routing or Agentic graphs. |
+| 8 | **Delivery** | **Telegram Channel** via Bot API (Proposed in ADR 0003) |
