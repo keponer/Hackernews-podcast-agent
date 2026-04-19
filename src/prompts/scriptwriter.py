@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from src.tools.scriptwriter.models import PodcastScript
-from src.tools.summarizer.models import ArticleSummary, CommentsSummary
+from src.services.scriptwriter.models import PodcastScript
+from src.services.summarizer.models import ArticleSummary, CommentsSummary
 
 if TYPE_CHECKING:
     from src.config.scriptwriter_settings import ScriptWriterSettings

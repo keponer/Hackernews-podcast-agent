@@ -2,9 +2,9 @@
 
 from pydantic import BaseModel, ConfigDict
 
-from src.tools.hackernews.models import Comment, Story
-from src.tools.scraper.models import ArticleContent
-from src.tools.scriptwriter.models import PodcastScript, RoundupScript
+from src.services.hackernews.models import Comment, Story
+from src.services.scraper.models import ArticleContent
+from src.services.scriptwriter.models import PodcastScript, RoundupScript
 
 
 class StoryContent(BaseModel):

@@ -63,9 +63,9 @@ flowchart LR
 
 ## Technical Components
 
-### Tools (under `src/tools/`)
+### Services (under `src/services/`)
 
-| Tool | Purpose |
+| Service | Purpose |
 |------|---------|
 | `hackernews/` | Fetch top stories, story details, and comments from the HN API |
 | `scraper/` | Read and extract article content from source URLs |
@@ -102,14 +102,14 @@ flowchart LR
 
 ### Phase 1 — Data Collection
 
-- [x] Hacker News API integration (`src/tools/hackernews/`)
+- [x] Hacker News API integration (`src/services/hackernews/`)
   - [x] Fetch top stories list
   - [x] Fetch story details (title, URL, score, author)
   - [x] Fetch comment trees per story
   - [x] Fetch weekly top stories
   - [x] Models: `Story`, `Comment`
   - [x] Unit tests
-- [x] Web scraper for source articles (`src/tools/scraper/`)
+- [x] Web scraper for source articles (`src/services/scraper/`)
   - [x] Extract article text from URLs
   - [x] Handle edge cases (paywalls, PDFs, dead links)
   - [x] Model: `ArticleContent`
@@ -120,13 +120,13 @@ flowchart LR
 - [x] Local LLM setup and configuration
   - [x] Choose and configure LLM provider (Ollama, etc.)
   - [x] Add settings to `src/config/settings.py`
-- [x] Summarizer tool (`src/tools/summarizer/`)
+- [x] Summarizer service (`src/services/summarizer/`)
   - [x] Summarize articles
   - [x] Summarize/distill comments
   - [x] Prompt templates (`src/prompts/summarizer.py`) — env-configurable sizing
-  - [x] Per-tool settings (`src/config/summarizer_settings.py`)
+  - [x] Per-service settings (`src/config/summarizer_settings.py`)
   - [x] Unit tests
-- [x] Podcast script writer (`src/tools/scriptwriter/`)
+- [x] Podcast script writer (`src/services/scriptwriter/`)
   - [x] Generate per-story dialog scripts (×10)
   - [x] Generate weekly roundup script (×1)
   - [x] Prompt templates (`src/prompts/scriptwriter.py`)
@@ -134,7 +134,7 @@ flowchart LR
 
 ### Phase 3 — Audio Generation (TTS LLM)
 
-- [x] TTS integration (`src/tools/tts/`)
+- [x] TTS integration (`src/services/tts/`)
   - [x] Choose and configure TTS provider
   - [x] Convert scripts → audio files
   - [x] Naming and metadata for output files
@@ -146,7 +146,7 @@ flowchart LR
 - [x] Podcast generation step (`src/pipeline/podcast_step.py`)
 - [x] Audio generation step (`src/pipeline/audio_step.py`)
 - [x] Pipeline orchestrator (`src/pipeline/orchestrator.py`)
-- [x] Integration tests for the tools
+- [x] Integration tests for the services
 
 ### Phase 5 — Runner & Delivery
 

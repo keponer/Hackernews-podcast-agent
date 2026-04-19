@@ -5,8 +5,8 @@ from unittest.mock import Mock
 import pytest
 
 from src.pipeline.content_step import collect_content
-from src.tools.hackernews.models import Comment, Story
-from src.tools.scraper.models import ArticleContent
+from src.services.hackernews.models import Comment, Story
+from src.services.scraper.models import ArticleContent
 
 
 @pytest.fixture
@@ -35,13 +35,11 @@ def mock_comment() -> Comment:
 def test_collect_content_success(
     mocker: Mock, mock_story: Story, mock_article: ArticleContent, mock_comment: Comment
 ) -> None:
-    mocker.patch(
-        "src.pipeline.content_step.fetch_weekly_stories"
-    ).invoke.return_value = [mock_story]
-    mocker.patch("src.pipeline.content_step.scrape_article").invoke.return_value = (
-        mock_article
-    )
-    mocker.patch("src.pipeline.content_step.fetch_comments").invoke.return_value = [
+    mocker.patch("src.pipeline.content_step.fetch_weekly_stories").return_value = [
+        mock_story
+    ]
+    mocker.patch("src.pipeline.content_step.scrape_article").return_value = mock_article
+    mocker.patch("src.pipeline.content_step.fetch_comments").return_value = [
         mock_comment
     ]
 
@@ -54,9 +52,9 @@ def test_collect_content_success(
 
 
 def test_collect_content_fetch_stories_failure(mocker: Mock) -> None:
-    mocker.patch(
-        "src.pipeline.content_step.fetch_weekly_stories"
-    ).invoke.side_effect = Exception("API Down")
+    mocker.patch("src.pipeline.content_step.fetch_weekly_stories").side_effect = (
+        Exception("API Down")
+    )
 
     results = collect_content(1)
 
@@ -65,14 +63,14 @@ def test_collect_content_fetch_stories_failure(mocker: Mock) -> None:
 
 def test_collect_content_partial_failure(mocker: Mock, mock_story: Story) -> None:
     """Test that a failing scrape or comment fetch doesn't halt the pipeline."""
-    mocker.patch(
-        "src.pipeline.content_step.fetch_weekly_stories"
-    ).invoke.return_value = [mock_story]
-    mocker.patch("src.pipeline.content_step.scrape_article").invoke.side_effect = (
-        Exception("Scrape error")
+    mocker.patch("src.pipeline.content_step.fetch_weekly_stories").return_value = [
+        mock_story
+    ]
+    mocker.patch("src.pipeline.content_step.scrape_article").side_effect = Exception(
+        "Scrape error"
     )
-    mocker.patch("src.pipeline.content_step.fetch_comments").invoke.side_effect = (
-        Exception("Comment error")
+    mocker.patch("src.pipeline.content_step.fetch_comments").side_effect = Exception(
+        "Comment error"
     )
 
     results = collect_content(1)

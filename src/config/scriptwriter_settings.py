@@ -1,4 +1,4 @@
-"""Settings for the Script Writer tool.
+"""Settings for the Script Writer service.
 
 All values are configurable via environment variables or the .env file.
 Override these to tune the length and depth of podcast scripts without
@@ -19,7 +19,7 @@ class ScriptWriterSettings(BaseSettings):
     """
 
     # Mock toggle
-    MOCK_SCRIPTWRITER_TOOLS: bool = False
+    MOCK_SCRIPTWRITER_SERVICES: bool = False
 
     # Output token cap — bounded to prevent unbounded local LLM generation.
     SCRIPTWRITER_MAX_TOKENS: int = 16384

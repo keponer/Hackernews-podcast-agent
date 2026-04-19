@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class TTSSettings(BaseSettings):
-    """Settings for the Text-to-Speech tool.
+    """Settings for the Text-to-Speech service.
 
     These are kept in a dedicated file (rather than the core settings.py) so
     TTS tuning parameters don't pollute the shared application config — the
@@ -17,7 +17,7 @@ class TTSSettings(BaseSettings):
         TTS_VOICE           Voice identifier — maps to a WAV sample file under
                             scripts/voices/{TTS_VOICE}.wav on the server.
         TTS_SPEED           Playback speed multiplier (1.0 = normal).
-        MOCK_TTS_TOOLS      Set to true to use the mock client (no server needed).
+        MOCK_TTS_SERVICES   Set to true to use the mock client (no server needed).
     """
 
     # Endpoint for the local OpenAI-compatible VibeVoice server
@@ -33,7 +33,7 @@ class TTSSettings(BaseSettings):
     TTS_SPEED: float = 1.0
 
     # Mock toggle — set true to bypass the live server during tests/dev
-    MOCK_TTS_TOOLS: bool = False
+    MOCK_TTS_SERVICES: bool = False
 
     # Timeout for the TTS API request (in seconds)
     # Generation can be very slow for long scripts, so a generous timeout is needed.

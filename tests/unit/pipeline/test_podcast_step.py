@@ -6,10 +6,10 @@ import pytest
 
 from src.pipeline.models import StoryContent
 from src.pipeline.podcast_step import generate_podcasts
-from src.tools.hackernews.models import Comment, Story
-from src.tools.scraper.models import ArticleContent
-from src.tools.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
-from src.tools.summarizer.models import ArticleSummary, CommentsSummary
+from src.services.hackernews.models import Comment, Story
+from src.services.scraper.models import ArticleContent
+from src.services.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
+from src.services.summarizer.models import ArticleSummary, CommentsSummary
 
 
 @pytest.fixture
@@ -68,18 +68,18 @@ def test_generate_podcasts_success(
     mock_podcast_script: PodcastScript,
     mock_roundup_script: RoundupScript,
 ) -> None:
-    mocker.patch("src.pipeline.podcast_step.summarize_article").invoke.return_value = (
+    mocker.patch("src.pipeline.podcast_step.summarize_article").return_value = (
         mock_article_summary
     )
-    mocker.patch("src.pipeline.podcast_step.summarize_comments").invoke.return_value = (
+    mocker.patch("src.pipeline.podcast_step.summarize_comments").return_value = (
         mock_comments_summary
     )
-    mocker.patch(
-        "src.pipeline.podcast_step.generate_story_script"
-    ).invoke.return_value = mock_podcast_script
-    mocker.patch(
-        "src.pipeline.podcast_step.generate_roundup_script"
-    ).invoke.return_value = mock_roundup_script
+    mocker.patch("src.pipeline.podcast_step.generate_story_script").return_value = (
+        mock_podcast_script
+    )
+    mocker.patch("src.pipeline.podcast_step.generate_roundup_script").return_value = (
+        mock_roundup_script
+    )
 
     result = generate_podcasts([mock_story_content])
 
@@ -92,9 +92,9 @@ def test_generate_podcasts_no_scripts_fails(
     mocker: Mock, mock_story_content: StoryContent
 ) -> None:
     # If LLM crashes entirely on generation, it should skip it.
-    mocker.patch(
-        "src.pipeline.podcast_step.generate_story_script"
-    ).invoke.side_effect = Exception("LLM Error")
+    mocker.patch("src.pipeline.podcast_step.generate_story_script").side_effect = (
+        Exception("LLM Error")
+    )
 
     with pytest.raises(RuntimeError):
         generate_podcasts([mock_story_content])
@@ -108,18 +108,18 @@ def test_generate_podcasts_llm_summarize_crash_recovers(
     mock_roundup_script: RoundupScript,
 ) -> None:
     """Test what happens if summarize_comments fails but script gen continues."""
-    mocker.patch("src.pipeline.podcast_step.summarize_article").invoke.return_value = (
+    mocker.patch("src.pipeline.podcast_step.summarize_article").return_value = (
         mock_article_summary
     )
-    mocker.patch("src.pipeline.podcast_step.summarize_comments").invoke.side_effect = (
+    mocker.patch("src.pipeline.podcast_step.summarize_comments").side_effect = (
         Exception("LLM Crash")
     )
-    mocker.patch(
-        "src.pipeline.podcast_step.generate_story_script"
-    ).invoke.return_value = mock_podcast_script
-    mocker.patch(
-        "src.pipeline.podcast_step.generate_roundup_script"
-    ).invoke.return_value = mock_roundup_script
+    mocker.patch("src.pipeline.podcast_step.generate_story_script").return_value = (
+        mock_podcast_script
+    )
+    mocker.patch("src.pipeline.podcast_step.generate_roundup_script").return_value = (
+        mock_roundup_script
+    )
 
     # Summary fails, comment summary defaults to None.
     # It skips calling generate_story_script because of the condition.

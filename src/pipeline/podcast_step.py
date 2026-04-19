@@ -1,11 +1,11 @@
 """Pipeline Step 2: Podcast Generation."""
 
 from src.pipeline.models import GeneratedScripts, StoryContent
-from src.tools.hackernews.models import Comment
-from src.tools.scriptwriter.models import PodcastScript
-from src.tools.scriptwriter.tools import generate_roundup_script, generate_story_script
-from src.tools.summarizer.models import ArticleSummary, CommentsSummary
-from src.tools.summarizer.tools import summarize_article, summarize_comments
+from src.services.hackernews.models import Comment
+from src.services.scriptwriter import generate_roundup_script, generate_story_script
+from src.services.scriptwriter.models import PodcastScript
+from src.services.summarizer import summarize_article, summarize_comments
+from src.services.summarizer.models import ArticleSummary, CommentsSummary
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -49,8 +49,8 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
         article_summary = None
         if item.article and item.article.text:
             try:
-                article_summary = summarize_article.invoke(
-                    {"title": item.story.title, "text": item.article.text}
+                article_summary = summarize_article(
+                    title=item.story.title, text=item.article.text
                 )
             except Exception as e:
                 logger.error("Failed to summarize article %d: %s", item.story.id, e)
@@ -68,8 +68,8 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
         comments_text = _format_comments_text(item.comments)
         if comments_text.strip():
             try:
-                comments_summary = summarize_comments.invoke(
-                    {"story_id": item.story.id, "comments_text": comments_text}
+                comments_summary = summarize_comments(
+                    story_id=item.story.id, comments_text=comments_text
                 )
             except Exception as e:
                 logger.error(
@@ -88,12 +88,10 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
         # 3. Generate Single-story Podcast Script
         if article_summary and comments_summary:
             try:
-                script = generate_story_script.invoke(
-                    {
-                        "story_id": item.story.id,
-                        "article_summary": article_summary,
-                        "comments_summary": comments_summary,
-                    }
+                script = generate_story_script(
+                    story_id=item.story.id,
+                    article_summary=article_summary,
+                    comments_summary=comments_summary,
                 )
                 story_scripts.append(script)
             except Exception as e:
@@ -106,7 +104,7 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
     roundup = None
     if story_scripts:
         try:
-            roundup = generate_roundup_script.invoke({"story_scripts": story_scripts})
+            roundup = generate_roundup_script(story_scripts=story_scripts)
         except Exception as e:
             logger.error("Failed to generate roundup script: %s", e)
             raise RuntimeError(

@@ -4,8 +4,8 @@ from unittest.mock import Mock
 
 from src.pipeline.audio_step import generate_audio
 from src.pipeline.models import GeneratedScripts
-from src.tools.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
-from src.tools.tts.models import AudioFile
+from src.services.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
+from src.services.tts.models import AudioFile
 
 
 def test_generate_audio_success(mocker: Mock) -> None:
@@ -25,10 +25,10 @@ def test_generate_audio_success(mocker: Mock) -> None:
     )
 
     # Mocks
-    mocker.patch(
-        "src.pipeline.audio_step.generate_roundup_audio"
-    ).invoke.return_value = mock_roundup_audio
-    mocker.patch("src.pipeline.audio_step.generate_story_audio").invoke.return_value = (
+    mocker.patch("src.pipeline.audio_step.generate_roundup_audio").return_value = (
+        mock_roundup_audio
+    )
+    mocker.patch("src.pipeline.audio_step.generate_story_audio").return_value = (
         mock_story_audio
     )
 
@@ -61,12 +61,12 @@ def test_generate_audio_partial_failure(mocker: Mock) -> None:
     )
 
     # Mocks
-    mocker.patch(
-        "src.pipeline.audio_step.generate_roundup_audio"
-    ).invoke.return_value = mock_roundup_audio
+    mocker.patch("src.pipeline.audio_step.generate_roundup_audio").return_value = (
+        mock_roundup_audio
+    )
 
     # Fail the first story audio, but succeed on the second.
-    mocker.patch("src.pipeline.audio_step.generate_story_audio").invoke.side_effect = [
+    mocker.patch("src.pipeline.audio_step.generate_story_audio").side_effect = [
         Exception("TTS Crash"),
         mock_story_audio,
     ]
@@ -88,9 +88,9 @@ def test_generate_audio_empty_stories(mocker: Mock) -> None:
         title="Roundup", audio_bytes=b"x", filename="roundup.wav"
     )
 
-    mocker.patch(
-        "src.pipeline.audio_step.generate_roundup_audio"
-    ).invoke.return_value = mock_roundup_audio
+    mocker.patch("src.pipeline.audio_step.generate_roundup_audio").return_value = (
+        mock_roundup_audio
+    )
 
     result = generate_audio(scripts)
 

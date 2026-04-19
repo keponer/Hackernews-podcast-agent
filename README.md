@@ -4,14 +4,14 @@ An AI-powered agent designed to curate interesting stories from HackerNews and t
 
 ## Project Overview
 
-This project uses **LangGraph** to build a robust, stateful agentic workflow. It can scrape HackerNews, analyze top stories, and generate scripts or summaries suitable for a tech-focused podcast.
+This project uses a **deterministic Python pipeline** to orchestrate the podcast generation process. It can scrape HackerNews, analyze top stories, and generate scripts or summaries suitable for a tech-focused podcast.
 
 ## Technology Stack
 
 - **Core**: Python 3.9+
-- **Agent Orchestration**: [LangGraph](https://github.com/langchain-ai/langgraph)
-- **LLM Integration**: [LangChain](https://github.com/langchain-ai/langchain)
-- **LLM Providers**: Google Gemini (primary), OpenAI, Anthropic
+- **Orchestration**: Deterministic Python Pipeline
+- **LLM Integration**: LangChain (Structured Output)
+- **LLM Providers**: Local LLM (Qwen 2.5/3.5, etc.) via OpenAI-compatible API
 - **Configuration**: Pydantic Settings
 - **Testing**: Pytest
 
@@ -43,7 +43,7 @@ This project uses **LangGraph** to build a robust, stateful agentic workflow. It
    ```
 
 4. **Start the Jina AI Reader service**:
-   The web scraper tool requires an adapted, locally hosted version of Jina AI Reader to convert URLs to markdown.
+   The web scraper service requires an adapted, locally hosted version of Jina AI Reader to convert URLs to markdown.
    ```bash
    docker run -d -p 3000:3000 -v /tmp:/app/local-storage --name reader-container ghcr.io/intergalacticalvariable/reader:latest
    ```
@@ -85,12 +85,11 @@ The project uses a `Makefile` to standardize development tasks:
 
 ```
 src/
-├── agents/            # LangGraph agent implementations
-│   └── base.py        # Shared agent state and base classes
-├── tools/             # Custom tools for scraping and processing
-├── prompts/           # LLM prompt templates
-└── config/            # Settings and configuration
-tests/                 # Comprehensive test suite
+├── services/           # Decoupled services for scraping and processing
+├── pipeline/           # Deterministic pipeline stages (Stage 1-4)
+├── prompts/            # LLM prompt templates
+└── config/             # Settings and configuration
+tests/                  # Comprehensive test suite
 ├── unit/
 ├── integration/
 └── e2e/
@@ -98,7 +97,7 @@ tests/                 # Comprehensive test suite
 
 ## Contributing
 
-1. Follow the **Agentic Development Standards** defined in the project.
+1. Follow the **Service-Based Development Standards** defined in the project.
 2. Ensure all changes are covered by tests.
 3. Run `make check` before submitting a pull request.
 

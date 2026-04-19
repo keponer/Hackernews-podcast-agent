@@ -2,8 +2,8 @@
 
 from src.config.scriptwriter_settings import ScriptWriterSettings
 from src.prompts.scriptwriter import get_roundup_script_prompt, get_story_script_prompt
-from src.tools.scriptwriter.models import DialogueTurn, PodcastScript
-from src.tools.summarizer.models import ArticleSummary, CommentsSummary
+from src.services.scriptwriter.models import DialogueTurn, PodcastScript
+from src.services.summarizer.models import ArticleSummary, CommentsSummary
 
 
 def test_get_story_script_prompt() -> None:
