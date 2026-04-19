@@ -174,6 +174,13 @@ flowchart LR
 - [x] **Adopt VibeVoice TTS**
   - [x] Decided to use the OpenAI-compatible API from the VibeVoice local server rather than pulling heavy `transformers` dependencies into the main repo.
 
+- [x] **Add Algolia HN Search API Client**
+  - [x] Rename `HackerNewsRealClient` → `HackerNewsFirebaseClient` (`firebase_client.py`)
+  - [x] Add `HN_CLIENT` env setting (`"firebase"` | `"algolia"`)
+  - [x] Implement `HackerNewsAlgoliaClient` for exact 7-day top stories
+  - [x] Unit tests for `HackerNewsAlgoliaClient`
+  - [x] Unit tests for `HackerNewsFirebaseClient`
+
 ---
 
 ## Decisions
