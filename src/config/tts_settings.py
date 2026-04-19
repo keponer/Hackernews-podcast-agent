@@ -37,7 +37,7 @@ class TTSSettings(BaseSettings):
 
     # Timeout for the TTS API request (in seconds)
     # Generation can be very slow for long scripts, so a generous timeout is needed.
-    TTS_TIMEOUT: float = 1800.0
+    TTS_TIMEOUT: float = 3600.0
 
     model_config = SettingsConfigDict(
         env_file=".env",
