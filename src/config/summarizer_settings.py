@@ -1,4 +1,4 @@
-"""Settings for the Summarizer tool.
+"""Settings for the Summarizer service.
 
 All values are configurable via environment variables or the .env file.
 Override these to tune the length and depth of podcast-ready summaries
@@ -19,7 +19,7 @@ class SummarizerSettings(BaseSettings):
     """
 
     # Mock toggle
-    MOCK_SUMMARIZER_TOOLS: bool = False
+    MOCK_SUMMARIZER_SERVICES: bool = False
 
     # Output token cap — prevents unbounded generation from the local LLM.
     # At ~1.3 tokens/word, 2048 tokens covers ~1500 words, well above the

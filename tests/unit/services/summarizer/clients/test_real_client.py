@@ -1,0 +1,110 @@
+"""Unit tests for SummarizerRealClient — LLM calls are mocked."""
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from src.services.summarizer.clients.real_client import SummarizerRealClient
+from src.services.summarizer.models import ArticleSummary, CommentsSummary
+
+
+@pytest.fixture
+def client() -> SummarizerRealClient:
+    return SummarizerRealClient()
+
+
+@pytest.fixture
+def mock_article_summary() -> ArticleSummary:
+    return ArticleSummary(
+        title="Test Article",
+        hook="This is why it matters.",
+        key_points=["Point one.", "Point two.", "Point three."],
+        summary="A full narrative summary.",
+    )
+
+
+@pytest.fixture
+def mock_comments_summary() -> CommentsSummary:
+    return CommentsSummary(
+        story_id=42,
+        total_comments_analyzed=10,
+        key_insights=["Insight A.", "Insight B.", "Insight C."],
+        notable_perspectives=["Contrarian view.", "Expert take."],
+        summary="A synthesis of the discussion.",
+    )
+
+
+class TestSummarizerRealClientArticle:
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_returns_article_summary(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_article_summary: ArticleSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.return_value = mock_article_summary
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_article(title="Test Article", text="Some text.")
+
+        assert isinstance(result, ArticleSummary)
+        assert result.title == "Test Article"
+        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=4096)
+        mock_llm.with_structured_output.assert_called_once_with(ArticleSummary)
+        mock_structured.invoke.assert_called_once()
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_propagates_llm_exception(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.side_effect = RuntimeError("LLM unavailable")
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        with pytest.raises(RuntimeError, match="LLM unavailable"):
+            client.summarize_article(title="T", text="X")
+
+
+class TestSummarizerRealClientComments:
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_comments_returns_comments_summary(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_comments_summary: CommentsSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.return_value = mock_comments_summary
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_comments(story_id=42, comments_text="Comments.")
+
+        assert isinstance(result, CommentsSummary)
+        assert result.story_id == 42
+        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=4096)
+        mock_llm.with_structured_output.assert_called_once_with(CommentsSummary)
+        mock_structured.invoke.assert_called_once()
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_comments_propagates_llm_exception(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.side_effect = RuntimeError("LLM unavailable")
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        with pytest.raises(RuntimeError, match="LLM unavailable"):
+            client.summarize_comments(story_id=1, comments_text="x")

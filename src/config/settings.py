@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     READER_URL: str = "http://localhost:3000/"
 
     # Mock settings (for testing without external calls)
-    MOCK_HACKERNEWS_TOOLS: bool = False
-    MOCK_SCRAPER_TOOLS: bool = False
+    MOCK_HACKERNEWS_SERVICES: bool = False
+    MOCK_SCRAPER_SERVICES: bool = False
 
     # HN Client selection ("firebase", "algolia", or "hybrid")
     HN_CLIENT: str = "hybrid"

@@ -1,8 +1,8 @@
 """Pipeline Step 3: Audio Generation."""
 
 from src.pipeline.models import GeneratedScripts
-from src.tools.tts.models import AudioFile
-from src.tools.tts.tools import generate_roundup_audio, generate_story_audio
+from src.services.tts import generate_roundup_audio, generate_story_audio
+from src.services.tts.models import AudioFile
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -28,9 +28,7 @@ def generate_audio(scripts: GeneratedScripts) -> list[AudioFile]:
     # 1. Generate Roundup Audio
     logger.info("Generating audio for Weekly Roundup")
     try:
-        roundup_audio = generate_roundup_audio.invoke(
-            {"script": scripts.roundup_script}
-        )
+        roundup_audio = generate_roundup_audio(script=scripts.roundup_script)
         audio_files.append(roundup_audio)
     except Exception as e:
         logger.error("Failed to generate audio for Weekly Roundup: %s", e)
@@ -39,7 +37,7 @@ def generate_audio(scripts: GeneratedScripts) -> list[AudioFile]:
     for script in scripts.story_scripts:
         logger.info("Generating audio for story: %s", script.title)
         try:
-            story_audio = generate_story_audio.invoke({"script": script})
+            story_audio = generate_story_audio(script=script)
             audio_files.append(story_audio)
         except Exception as e:
             logger.error("Failed to generate audio for story '%s': %s", script.title, e)

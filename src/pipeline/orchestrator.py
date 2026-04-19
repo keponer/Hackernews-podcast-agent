@@ -4,7 +4,7 @@ from src.config.settings import settings
 from src.pipeline.audio_step import generate_audio
 from src.pipeline.content_step import collect_content
 from src.pipeline.podcast_step import generate_podcasts
-from src.tools.tts.models import AudioFile
+from src.services.tts.models import AudioFile
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
