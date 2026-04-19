@@ -49,7 +49,7 @@ test-e2e:
 test-verbose:
 	pytest -s --log-cli-level=INFO -v
 
-check: lint format-check type-check test
+check: lint format-check type-check test-unit
 
 run:
 	python -m src.main
