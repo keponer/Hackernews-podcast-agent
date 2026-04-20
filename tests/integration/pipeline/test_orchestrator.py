@@ -6,7 +6,7 @@ from src.pipeline.orchestrator import run_weekly_pipeline
 
 
 def test_run_weekly_pipeline_integration_mocked(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
 ) -> None:
     """Verify that the full pipeline executes cleanly when all tools are mocked."""
     # Patch the global settings instances directly to ensure mocks are used
@@ -22,6 +22,9 @@ def test_run_weekly_pipeline_integration_mocked(
     monkeypatch.setattr(scriptwriter_settings, "MOCK_SCRIPTWRITER_SERVICES", True)
     monkeypatch.setattr(tts_settings, "MOCK_TTS_SERVICES", True)
     monkeypatch.setattr(audio_converter_settings, "MOCK_AUDIO_CONVERTER_SERVICES", True)
+
+    # Prevent saving mock audio to the real output folder
+    monkeypatch.setattr(settings, "OUTPUT_DIR", str(tmp_path))
 
     # The pipeline should run end-to-end without raising exceptions.
     # We test with a single story to ensure it flows through all 4 phases.
