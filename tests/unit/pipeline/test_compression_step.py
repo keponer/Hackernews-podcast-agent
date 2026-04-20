@@ -57,7 +57,7 @@ def test_compress_audio_files_partial_failure(mocker: Mock) -> None:
     assert mock_compress.call_count == 2
 
 
-def test_compress_audio_files_empty_list(mocker: Mock) -> None:
+def test_compress_audio_files_empty_list() -> None:
     # Execution
     result = compress_audio_files([])
 
