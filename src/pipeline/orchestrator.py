@@ -6,7 +6,6 @@ from src.pipeline.compression_step import compress_audio_files
 from src.pipeline.content_step import collect_content
 from src.pipeline.podcast_step import generate_podcasts
 from src.services.audio_converter.models import CompressedAudio
-from src.services.tts.models import AudioFile
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
