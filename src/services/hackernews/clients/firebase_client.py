@@ -22,7 +22,6 @@ class HackerNewsFirebaseClient(HackerNewsClient):
     def _fetch_item(self, session: requests.Session, item_id: int) -> dict | None:  # type: ignore[type-arg]
         try:
             url = f"{_HN_BASE_URL}/item/{item_id}.json"
-            logger.info("Fetching HN item %d: %s", item_id, url)
             resp = session.get(url, timeout=_HTTP_TIMEOUT)
             resp.raise_for_status()
             return resp.json()  # type: ignore[no-any-return]
