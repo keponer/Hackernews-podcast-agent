@@ -12,6 +12,7 @@ from src.prompts.summarizer import (
 )
 from src.services.summarizer.clients.client import SummarizerClient
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
+from src.services.summarizer.strategies.factory import get_reduction_strategy
 from src.utils.llm import get_local_llm
 from src.utils.logger import get_logger
 
@@ -40,7 +41,14 @@ class SummarizerRealClient(SummarizerClient):
         """
         logger.info("Summarizing article: '%s'", title)
 
-        prompt = get_article_summary_prompt(summarizer_settings, title, text)
+        strategy = get_reduction_strategy(
+            summarizer_settings.SUMMARY_REDUCTION_STRATEGY
+        )
+        safe_text = strategy.reduce(
+            text, max_tokens=summarizer_settings.SUMMARY_MAX_INPUT_TOKENS
+        )
+
+        prompt = get_article_summary_prompt(summarizer_settings, title, safe_text)
         logger.info("Article summary prompt: %s", prompt)
 
         llm = get_local_llm(
@@ -73,8 +81,15 @@ class SummarizerRealClient(SummarizerClient):
         """
         logger.info("Summarizing comments for story %d", story_id)
 
+        strategy = get_reduction_strategy(
+            summarizer_settings.SUMMARY_REDUCTION_STRATEGY
+        )
+        safe_comments = strategy.reduce(
+            comments_text, max_tokens=summarizer_settings.SUMMARY_MAX_INPUT_TOKENS
+        )
+
         prompt = get_comments_summary_prompt(
-            summarizer_settings, story_id, comments_text
+            summarizer_settings, story_id, safe_comments
         )
         logger.info("Comments summary prompt (story id %d): %s", story_id, prompt)
 

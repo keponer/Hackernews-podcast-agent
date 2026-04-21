@@ -108,3 +108,27 @@ class TestSummarizerRealClientComments:
 
         with pytest.raises(RuntimeError, match="LLM unavailable"):
             client.summarize_comments(story_id=1, comments_text="x")
+
+    @patch("src.services.summarizer.clients.real_client.get_reduction_strategy")
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_uses_reduction_strategy(
+        self,
+        mock_get_llm: MagicMock,
+        mock_get_strategy: MagicMock,
+        client: SummarizerRealClient,
+        mock_article_summary: ArticleSummary,
+    ) -> None:
+        mock_strategy = MagicMock()
+        mock_strategy.reduce.return_value = "Reduced Text"
+        mock_get_strategy.return_value = mock_strategy
+
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.return_value = mock_article_summary
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        client.summarize_article(title="Test", text="Very long text")
+
+        mock_get_strategy.assert_called_once()
+        mock_strategy.reduce.assert_called_once_with("Very long text", max_tokens=6000)
