@@ -23,10 +23,17 @@ class ScraperReaderClient(ScraperClient):
             headers = {
                 "X-Respond-With": "markdown",
             }
+            logger.info("Scraping URL via Jina Reader: %s", reader_url)
             response = requests.get(reader_url, headers=headers, timeout=30)
             response.raise_for_status()
 
             text = response.text.strip()
+            logger.info(
+                "Successfully scraped %d characters from %s (Status: %d)",
+                len(text),
+                url,
+                response.status_code,
+            )
 
             # Extract title from headers (if provided) or from first markdown header
             title = response.headers.get("X-Title", "")
@@ -48,5 +55,10 @@ class ScraperReaderClient(ScraperClient):
             logger.error("Scraping %s failed: Timeout fetching URL from reader", url)
             return ArticleContent(url=url, error="Timeout fetching URL")
         except requests.exceptions.RequestException as e:
-            logger.error("Scraping %s failed to fetch URL from reader: %s", url, e)
+            logger.error(
+                "Scraping %s failed to fetch URL from reader (Status: %s): %s",
+                url,
+                getattr(e.response, "status_code", "N/A"),
+                e,
+            )
             return ArticleContent(url=url, error=f"Failed to fetch URL: {str(e)}")
