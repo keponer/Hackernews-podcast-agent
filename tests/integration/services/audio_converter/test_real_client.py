@@ -10,7 +10,9 @@ from src.services.tts.models import AudioFile
 
 @pytest.mark.integration
 def test_real_client_compresses_roundup_wav() -> None:
-    """Verify that the real AudioConverterClient can compress output/roundup.wav to mp3."""
+    """Verify that the real AudioConverterClient can compress
+    output/roundup.wav to mp3.
+    """
     client = AudioConverterRealClient()
 
     wav_path = Path("output/roundup.wav")

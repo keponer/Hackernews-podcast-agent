@@ -63,6 +63,9 @@ class TTSRealClient(TTSClient):
         logger.info(f"Generating audio via real TTS client for '{title}'...")
 
         text_input = self._format_script_text(script)
+        logger.info(
+            "Transcript formatted for TTS (length: %d characters)", len(text_input)
+        )
 
         # Call the local OpenAI-compatible endpoint
         response = self.client.audio.speech.create(
@@ -74,6 +77,9 @@ class TTSRealClient(TTSClient):
         )
 
         audio_bytes = response.read()
+        logger.info(
+            "Successfully generated %d bytes of audio for '%s'", len(audio_bytes), title
+        )
 
         story_id = script.story_id if isinstance(script, PodcastScript) else None
         slug = _slugify(title)

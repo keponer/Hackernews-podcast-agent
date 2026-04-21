@@ -37,7 +37,8 @@ def fast_generation_settings(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.e2e
 @pytest.mark.slow
-def test_orchestrator_e2e_2_stories(fast_generation_settings: None) -> None:
+@pytest.mark.usefixtures("fast_generation_settings")
+def test_orchestrator_e2e_2_stories() -> None:
     """Run the pipeline end-to-end for 2 stories using real dependencies.
 
     This ensures that Phase 1 (content collection), Phase 2 (LLM content processing),
@@ -48,9 +49,7 @@ def test_orchestrator_e2e_2_stories(fast_generation_settings: None) -> None:
 
     # Assert
     # We expect 2 story audio files + 1 weekly roundup = 3 files total.
-    assert (
-        len(audio_files) == 3
-    ), f"Expected 3 audio files, got {len(audio_files)}"
+    assert len(audio_files) == 3, f"Expected 3 audio files, got {len(audio_files)}"
 
     # Validate that the actual files contain some bytes
     for audio_file in audio_files:

@@ -50,6 +50,8 @@ class ScriptWriterRealClient(ScriptWriterClient):
         prompt = get_story_script_prompt(
             scriptwriter_settings, article_summary, comments_summary
         )
+        logger.info("Story script prompt for %d: %s", story_id, prompt)
+
         llm = get_local_llm(
             temperature=0.7, max_tokens=scriptwriter_settings.SCRIPTWRITER_MAX_TOKENS
         )
@@ -57,6 +59,11 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
         try:
             result = structured_llm.invoke(prompt)
+            logger.info(
+                "Story script result for %d: %s",
+                story_id,
+                result.model_dump_json(),  # type: ignore[union-attr]
+            )
         except Exception:
             logger.error(
                 "Failed to generate script for story %d", story_id, exc_info=True
@@ -80,9 +87,13 @@ class ScriptWriterRealClient(ScriptWriterClient):
         Raises:
             Exception: If the LLM call fails or returns malformed output.
         """
-        logger.info("Generating weekly roundup script")
+        logger.info(
+            "Generating weekly roundup script for %d stories", len(story_scripts)
+        )
 
         prompt = get_roundup_script_prompt(scriptwriter_settings, story_scripts)
+        logger.info("Roundup script prompt: %s", prompt)
+
         llm = get_local_llm(
             temperature=0.7, max_tokens=scriptwriter_settings.SCRIPTWRITER_MAX_TOKENS
         )
@@ -90,6 +101,10 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
         try:
             result = structured_llm.invoke(prompt)
+            logger.info(
+                "Roundup script result: %s",
+                result.model_dump_json(),  # type: ignore[union-attr]
+            )
         except Exception:
             logger.error("Failed to generate weekly roundup script", exc_info=True)
             raise
