@@ -43,19 +43,32 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
     story_scripts: list[PodcastScript] = []
 
     for item in content_data:
-        logger.info("Generating scripts for story ID %d", item.story.id)
+        logger.info(
+            "--- Generating Script: [%d] %s ---", item.story.id, item.story.title
+        )
 
         # 1. Summarize Article
         article_summary = None
         if item.article and item.article.text:
             try:
+                logger.info(
+                    "Summarizing article for story %d (length: %d)",
+                    item.story.id,
+                    len(item.article.text),
+                )
                 article_summary = summarize_article(
                     title=item.story.title, text=item.article.text
                 )
+                logger.info("Successfully summarized article %d", item.story.id)
             except Exception as e:
-                logger.error("Failed to summarize article %d: %s", item.story.id, e)
+                logger.error(
+                    "Failed to summarize article for story %d: %s", item.story.id, e
+                )
         else:
-            logger.info("Skipping article summary for %d (no text)", item.story.id)
+            logger.info(
+                "Skipping article summary for story %d (no content available)",
+                item.story.id,
+            )
             article_summary = ArticleSummary(
                 title=item.story.title,
                 hook="No article available.",
@@ -68,15 +81,26 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
         comments_text = _format_comments_text(item.comments)
         if comments_text.strip():
             try:
+                logger.info(
+                    "Summarizing comments for story %d (length: %d)",
+                    item.story.id,
+                    len(comments_text),
+                )
                 comments_summary = summarize_comments(
                     story_id=item.story.id, comments_text=comments_text
                 )
+                logger.info(
+                    "Successfully summarized comments for story %d", item.story.id
+                )
             except Exception as e:
                 logger.error(
-                    "Failed to summarize comments for %d: %s", item.story.id, e
+                    "Failed to summarize comments for story %d: %s", item.story.id, e
                 )
         else:
-            logger.info("Skipping comments summary for %d (no comments)", item.story.id)
+            logger.info(
+                "Skipping comments summary for story %d (no comments found)",
+                item.story.id,
+            )
             comments_summary = CommentsSummary(
                 story_id=item.story.id,
                 total_comments_analyzed=0,
@@ -88,14 +112,20 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
         # 3. Generate Single-story Podcast Script
         if article_summary and comments_summary:
             try:
+                logger.info("Generating podcast script for story %d", item.story.id)
                 script = generate_story_script(
                     story_id=item.story.id,
                     article_summary=article_summary,
                     comments_summary=comments_summary,
                 )
                 story_scripts.append(script)
+                logger.info("Successfully generated script for story %d", item.story.id)
             except Exception as e:
-                logger.error("Failed to generate script for %d: %s", item.story.id, e)
+                logger.error(
+                    "Failed to generate podcast script for story %d: %s",
+                    item.story.id,
+                    e,
+                )
 
     # 4. Generate Roundup Script from compiled story scripts
     logger.info(
