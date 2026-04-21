@@ -48,7 +48,11 @@ def run_weekly_pipeline(story_count: int = 10) -> list[CompressedAudio]:
                 file_path = output_dir / audio.filename
                 with file_path.open("wb") as f:
                     f.write(audio.audio_bytes)
-                logger.info("Saved compressed audio: %s", file_path)
+                logger.info(
+                    "Saved compressed audio: %s (%.2f MB)",
+                    file_path,
+                    len(audio.audio_bytes) / 1024 / 1024,
+                )
 
         logger.info(
             "Pipeline successfully finished! Total episodes generated: %d",

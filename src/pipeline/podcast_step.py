@@ -59,7 +59,12 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
                 article_summary = summarize_article(
                     title=item.story.title, text=item.article.text
                 )
-                logger.info("Successfully summarized article %d", item.story.id)
+                logger.info(
+                    "Successfully summarized article %d: Hook: '%s' (%d key points)",
+                    item.story.id,
+                    article_summary.hook,
+                    len(article_summary.key_points),
+                )
             except Exception as e:
                 logger.error(
                     "Failed to summarize article for story %d: %s", item.story.id, e
@@ -90,7 +95,12 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
                     story_id=item.story.id, comments_text=comments_text
                 )
                 logger.info(
-                    "Successfully summarized comments for story %d", item.story.id
+                    "Successfully summarized comments for story %d: "
+                    "analyzed %d comments, %d insights, %d perspectives",
+                    item.story.id,
+                    comments_summary.total_comments_analyzed,
+                    len(comments_summary.key_insights),
+                    len(comments_summary.notable_perspectives),
                 )
             except Exception as e:
                 logger.error(
@@ -119,7 +129,14 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
                     comments_summary=comments_summary,
                 )
                 story_scripts.append(script)
-                logger.info("Successfully generated script for story %d", item.story.id)
+                total_words = sum(len(turn.text.split()) for turn in script.dialogue)
+                logger.info(
+                    "Successfully generated script for story %d: "
+                    "%d dialogue turns, ~%d words",
+                    item.story.id,
+                    len(script.dialogue),
+                    total_words,
+                )
             except Exception as e:
                 logger.error(
                     "Failed to generate podcast script for story %d: %s",
@@ -135,6 +152,13 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
     if story_scripts:
         try:
             roundup = generate_roundup_script(story_scripts=story_scripts)
+            total_words = sum(len(turn.text.split()) for turn in roundup.dialogue)
+            logger.info(
+                "Successfully generated weekly roundup script: "
+                "%d dialogue turns, ~%d words",
+                len(roundup.dialogue),
+                total_words,
+            )
         except Exception as e:
             logger.error("Failed to generate roundup script: %s", e)
             raise RuntimeError(
