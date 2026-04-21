@@ -27,6 +27,14 @@ class SummarizerSettings(BaseSettings):
     # + structured JSON overhead). 1024 was too tight for comments structured output.
     SUMMARY_MAX_TOKENS: int = 4096
 
+    # Input token cap — prevents exceeding the LLM context window.
+    # Typically 8k for local models like Qwen 2.5. 6000 is a safe ceiling.
+    SUMMARY_MAX_INPUT_TOKENS: int = 6000
+
+    # Strategy used to reduce text if input exceeds SUMMARY_MAX_INPUT_TOKENS.
+    # Supported: "truncate" (future: "map_reduce", "chunk").
+    SUMMARY_REDUCTION_STRATEGY: str = "truncate"
+
     # Article summary dimensions
     SUMMARY_ARTICLE_MIN_WORDS: int = 500
     SUMMARY_ARTICLE_MAX_WORDS: int = 800
