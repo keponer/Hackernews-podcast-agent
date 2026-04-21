@@ -16,9 +16,12 @@ class AudioConverterMockClient(AudioConverterClient):
         """Return a deterministic mock MP3 file."""
         logger.info(f"[MOCK] Compressing '{audio_file.title}' to MP3")
 
-        # Fake MP3 bytes (made roughly 10KB so it doesn't look completely empty, which can confuse testers)
+        # Fake MP3 bytes (made roughly 10KB so it doesn't look completely empty,
+        # which can confuse testers)
         mock_mp3_bytes = (
-            b"ID3\x03\x00\x00\x00\x00\x00\x00" + audio_file.audio_bytes[:10] + b"\x00" * 10240
+            b"ID3\x03\x00\x00\x00\x00\x00\x00"
+            + audio_file.audio_bytes[:10]
+            + b"\x00" * 10240
         )
 
         new_filename = audio_file.filename.replace(".wav", ".mp3")

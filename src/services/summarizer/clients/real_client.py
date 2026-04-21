@@ -41,6 +41,8 @@ class SummarizerRealClient(SummarizerClient):
         logger.info("Summarizing article: '%s'", title)
 
         prompt = get_article_summary_prompt(summarizer_settings, title, text)
+        logger.info("Article summary prompt: %s", prompt)
+
         llm = get_local_llm(
             temperature=0.3, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
         )
@@ -48,6 +50,7 @@ class SummarizerRealClient(SummarizerClient):
 
         try:
             result = structured_llm.invoke(prompt)
+            logger.info("Article summary result: %s", result.model_dump_json())  # type: ignore[union-attr]
         except Exception:
             logger.error("Failed to summarize article '%s'", title, exc_info=True)
             raise
@@ -73,6 +76,8 @@ class SummarizerRealClient(SummarizerClient):
         prompt = get_comments_summary_prompt(
             summarizer_settings, story_id, comments_text
         )
+        logger.info("Comments summary prompt (story id %d): %s", story_id, prompt)
+
         llm = get_local_llm(
             temperature=0.3, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
         )
@@ -80,6 +85,11 @@ class SummarizerRealClient(SummarizerClient):
 
         try:
             result = structured_llm.invoke(prompt)
+            logger.info(
+                "Comments summary result (story id %d): %s",
+                story_id,
+                result.model_dump_json(),  # type: ignore[union-attr]
+            )
         except Exception:
             logger.error(
                 "Failed to summarize comments for story %d", story_id, exc_info=True
