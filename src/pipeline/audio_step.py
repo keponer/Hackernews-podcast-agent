@@ -30,6 +30,10 @@ def generate_audio(scripts: GeneratedScripts) -> list[AudioFile]:
     try:
         roundup_audio = generate_roundup_audio(script=scripts.roundup_script)
         audio_files.append(roundup_audio)
+        logger.info(
+            "Successfully generated Roundup audio (%.2f MB)",
+            len(roundup_audio.audio_bytes) / 1024 / 1024,
+        )
     except Exception as e:
         logger.error("Failed to generate audio for Weekly Roundup: %s", e)
 
@@ -39,6 +43,11 @@ def generate_audio(scripts: GeneratedScripts) -> list[AudioFile]:
         try:
             story_audio = generate_story_audio(script=script)
             audio_files.append(story_audio)
+            logger.info(
+                "Successfully generated audio for story '%s' (%.2f MB)",
+                script.title,
+                len(story_audio.audio_bytes) / 1024 / 1024,
+            )
         except Exception as e:
             logger.error("Failed to generate audio for story '%s': %s", script.title, e)
 

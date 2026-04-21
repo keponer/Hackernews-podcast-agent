@@ -29,6 +29,13 @@ def compress_audio_files(audio_files: list[AudioFile]) -> list[CompressedAudio]:
         try:
             compressed = compress_audio(audio_file)
             compressed_files.append(compressed)
+            logger.info(
+                "Successfully compressed '%s' (%s: %.2f MB -> %.2f MB)",
+                audio_file.title,
+                compressed.format,
+                len(audio_file.audio_bytes) / 1024 / 1024,
+                len(compressed.audio_bytes) / 1024 / 1024,
+            )
         except Exception as e:
             logger.error("Failed to compress '%s': %s", audio_file.title, e)
 
