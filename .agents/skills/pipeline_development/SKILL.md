@@ -4,6 +4,17 @@ description: Standards and best practices for deterministic pipeline development
 
 # Pipeline Development Standards
 
+## 0. Development Environment
+
+> [!IMPORTANT]
+> **All development operations MUST be performed within the project's virtual environment.**
+>
+> Before running any Python command, test, or `make` target, you MUST ensure the virtual environment is active:
+> ```bash
+> source .venv/bin/activate
+> ```
+> If the environment is not active, Python commands might fail or use system packages instead of project dependencies.
+
 ## Core Principles
 
 ### 1. Pipeline Architecture

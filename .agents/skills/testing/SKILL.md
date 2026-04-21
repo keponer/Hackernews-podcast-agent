@@ -24,9 +24,10 @@ description: Comprehensive guide for testing LangGraph agents with Python standa
 
 After making changes to any production code (agents, tools, nodes, state management, etc.), you MUST:
 
-1. **Run all relevant unit tests** to ensure no regressions
-2. **Verify all tests pass** before committing changes
-3. **Add new tests** for new functionality before committing
+1. **Activate the virtual environment**: `source .venv/bin/activate`
+2. **Run all relevant unit tests** to ensure no regressions
+3. **Verify all tests pass** before committing changes
+4. **Add new tests** for new functionality before committing
 
 **Command to run all tests:**
 ```bash
