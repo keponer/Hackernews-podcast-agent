@@ -184,6 +184,10 @@ flowchart LR
   - [x] Implement `HackerNewsAlgoliaClient` for exact 7-day top stories
   - [x] Unit tests for `HackerNewsAlgoliaClient`
   - [x] Unit tests for `HackerNewsFirebaseClient`
+- [x] **Versioned Output Directories**
+  - [x] Create logic to save audio in `podcast_(week)_(year)_(iteration)` folders
+  - [x] Update pipeline orchestrator
+  - [x] Verified via integration tests
 
 ---
 
