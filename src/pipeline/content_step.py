@@ -31,18 +31,32 @@ def collect_content(story_count: int = 10) -> list[StoryContent]:
     processed_stories: list[StoryContent] = []
 
     for story in weekly_top_stories:
-        logger.info("Processing story ID %d: %s", story.id, story.title)
+        logger.info("--- Processing Story: [%d] %s ---", story.id, story.title)
 
         article = None
         if story.url:
             try:
+                logger.info("Scraping article for story %d: %s", story.id, story.url)
                 article = scrape_article(url=story.url)
+                if article:
+                    logger.info(
+                        "Scraped %d characters from article %d",
+                        len(article.text),
+                        story.id,
+                    )
             except Exception as e:
-                logger.error("Failed to scrape article for story %d: %s", story.id, e)
+                logger.error(
+                    "Failed to scrape article for story %d (%s): %s",
+                    story.id,
+                    story.url,
+                    e,
+                )
 
         comments = []
         try:
+            logger.info("Fetching comments for story %d", story.id)
             comments = fetch_comments(story_id=story.id, max_depth=3)
+            logger.info("Fetched %d comments for story %d", len(comments), story.id)
         except Exception as e:
             logger.error("Failed to fetch comments for story %d: %s", story.id, e)
 

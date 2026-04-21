@@ -36,21 +36,31 @@ def run_weekly_pipeline(story_count: int = 10) -> list[CompressedAudio]:
         compressed_files = compress_audio_files(audio_files)
 
         if compressed_files:
-            logger.info("Saving compressed audio files to %s", settings.OUTPUT_DIR)
+            logger.info(
+                "Phase 4 complete. Successfully compressed %d audio files. "
+                "Saving to %s",
+                len(compressed_files),
+                settings.OUTPUT_DIR,
+            )
             output_dir = Path(settings.OUTPUT_DIR)
             output_dir.mkdir(parents=True, exist_ok=True)
             for audio in compressed_files:
                 file_path = output_dir / audio.filename
                 with file_path.open("wb") as f:
                     f.write(audio.audio_bytes)
-                logger.debug("Saved %s", file_path)
+                logger.info("Saved compressed audio: %s", file_path)
 
         logger.info(
-            "Pipeline complete! Successfully generated and saved %d podcast episodes.",
+            "Pipeline successfully finished! Total episodes generated: %d",
             len(compressed_files),
         )
         return compressed_files
 
     except Exception as e:
-        logger.error("Catastrophic error during pipeline execution: %s", e)
+        logger.error(
+            "Catastrophic error in run_weekly_pipeline (story_count=%d): %s",
+            story_count,
+            e,
+            exc_info=True,
+        )
         raise
