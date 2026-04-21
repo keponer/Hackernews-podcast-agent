@@ -21,9 +21,9 @@ class HackerNewsFirebaseClient(HackerNewsClient):
 
     def _fetch_item(self, session: requests.Session, item_id: int) -> dict | None:  # type: ignore[type-arg]
         try:
-            resp = session.get(
-                f"{_HN_BASE_URL}/item/{item_id}.json", timeout=_HTTP_TIMEOUT
-            )
+            url = f"{_HN_BASE_URL}/item/{item_id}.json"
+            logger.info("Fetching HN item %d: %s", item_id, url)
+            resp = session.get(url, timeout=_HTTP_TIMEOUT)
             resp.raise_for_status()
             return resp.json()  # type: ignore[no-any-return]
         except Exception as exc:
@@ -34,9 +34,12 @@ class HackerNewsFirebaseClient(HackerNewsClient):
         self, session: requests.Session, endpoint: str, count: int
     ) -> list[int]:
         """Fetch up to count IDs from a list endpoint (e.g. topstories, beststories)."""
-        resp = session.get(f"{_HN_BASE_URL}/{endpoint}.json", timeout=_HTTP_TIMEOUT)
+        url = f"{_HN_BASE_URL}/{endpoint}.json"
+        logger.info("Fetching story IDs from endpoint: %s", url)
+        resp = session.get(url, timeout=_HTTP_TIMEOUT)
         resp.raise_for_status()
         ids: list[int] = resp.json()
+        logger.info("Fetched %d IDs from %s", len(ids), endpoint)
         return ids[:count]
 
     def _fetch_comment_tree(
@@ -89,6 +92,7 @@ class HackerNewsFirebaseClient(HackerNewsClient):
                         continue
 
                     if story.story_type == "job":
+                        logger.info("Skipping job story: %d", story.id)
                         continue
 
                     stories.append(story)
@@ -131,8 +135,10 @@ class HackerNewsFirebaseClient(HackerNewsClient):
 
                     # Filter: no jobs, must be <= 7 days old
                     if story.story_type == "job":
+                        logger.info("Skipping job story: %d", story.id)
                         continue
                     if not story.time or story.time < seven_days_ago:
+                        logger.info("Skipping story %d: too old", story.id)
                         continue
 
                     stories.append(story)

@@ -54,17 +54,25 @@ class HackerNewsAlgoliaClient(HackerNewsClient):
 
         with requests.Session() as session:
             try:
+                url = f"{_ALGOLIA_BASE_URL}/search"
+                params = {
+                    "tags": "story",
+                    "numericFilters": f"created_at_i>{seven_days_ago},points>0",
+                    "hitsPerPage": str(hits_to_request),
+                }
+                logger.info(
+                    "Fetching weekly stories from Algolia: %s, params: %s",
+                    url,
+                    params,
+                )
                 resp = session.get(
-                    f"{_ALGOLIA_BASE_URL}/search",
-                    params={
-                        "tags": "story",
-                        "numericFilters": f"created_at_i>{seven_days_ago},points>0",
-                        "hitsPerPage": str(hits_to_request),
-                    },
+                    url,
+                    params=params,
                     timeout=_HTTP_TIMEOUT,
                 )
                 resp.raise_for_status()
                 data = resp.json()
+                logger.info("Algolia returned %d hits", len(data.get("hits", [])))
             except Exception as exc:
                 logger.error("Failed to fetch weekly stories from Algolia: %s", exc)
                 return []
@@ -76,6 +84,7 @@ class HackerNewsAlgoliaClient(HackerNewsClient):
                 continue
             # Algolia tags filter usually handles this, but defensive check
             if story.story_type == "job":
+                logger.info("Skipping job story from Algolia: %d", story.id)
                 continue
             stories.append(story)
 
@@ -87,8 +96,10 @@ class HackerNewsAlgoliaClient(HackerNewsClient):
         """Fetch a single story from Algolia by ID."""
         with requests.Session() as session:
             try:
+                url = f"{_ALGOLIA_BASE_URL}/items/{story_id}"
+                logger.info("Fetching item %d from Algolia: %s", story_id, url)
                 resp = session.get(
-                    f"{_ALGOLIA_BASE_URL}/items/{story_id}",
+                    url,
                     timeout=_HTTP_TIMEOUT,
                 )
                 resp.raise_for_status()
@@ -110,6 +121,11 @@ class HackerNewsAlgoliaClient(HackerNewsClient):
                     data["created_at_i"] = data["time"]
                 if "num_comments" not in data and "descendants" in data:
                     data["num_comments"] = data["descendants"]
+                logger.info(
+                    "Successfully fetched item %d from Algolia (title: %s)",
+                    story_id,
+                    data.get("title"),
+                )
             except Exception as exc:
                 logger.error("Failed to fetch story %d from Algolia: %s", story_id, exc)
                 return None
