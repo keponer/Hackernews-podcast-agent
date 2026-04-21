@@ -1,3 +1,4 @@
+import datetime
 from pathlib import Path
 
 from src.config.settings import settings
@@ -36,16 +37,29 @@ def run_weekly_pipeline(story_count: int = 10) -> list[CompressedAudio]:
         compressed_files = compress_audio_files(audio_files)
 
         if compressed_files:
+            # Determine versioned output directory: podcast_(week)_(year)_(iteration)
+            year, week, _ = datetime.datetime.now().isocalendar()
+            base_dir = Path(settings.OUTPUT_DIR)
+
+            iteration = 0
+            while True:
+                episode_dir_name = f"podcast_{week}_{year}_{iteration}"
+                episode_dir = base_dir / episode_dir_name
+                if not episode_dir.exists():
+                    break
+                iteration += 1
+
+            episode_dir.mkdir(parents=True, exist_ok=True)
+
             logger.info(
                 "Phase 4 complete. Successfully compressed %d audio files. "
                 "Saving to %s",
                 len(compressed_files),
-                settings.OUTPUT_DIR,
+                episode_dir,
             )
-            output_dir = Path(settings.OUTPUT_DIR)
-            output_dir.mkdir(parents=True, exist_ok=True)
+
             for audio in compressed_files:
-                file_path = output_dir / audio.filename
+                file_path = episode_dir / audio.filename
                 with file_path.open("wb") as f:
                     f.write(audio.audio_bytes)
                 logger.info(
