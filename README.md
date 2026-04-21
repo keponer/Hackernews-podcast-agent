@@ -22,6 +22,7 @@ This project uses a **deterministic Python pipeline** to orchestrate the podcast
 - Python 3.9 or higher
 - `pip`
 - Docker (for running local services like Jina Reader)
+- **FFmpeg** (required for the `audio_converter` service to compress WAV files into MP3)
 
 ### Installation
 
