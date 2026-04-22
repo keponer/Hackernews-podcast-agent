@@ -5,7 +5,8 @@ import pytest
 from src.pipeline.orchestrator import run_weekly_pipeline
 
 
-def test_run_weekly_pipeline_integration_mocked(
+@pytest.mark.asyncio
+async def test_run_weekly_pipeline_integration_mocked(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
 ) -> None:
     """Verify that the full pipeline executes cleanly when all tools are mocked."""
@@ -28,4 +29,4 @@ def test_run_weekly_pipeline_integration_mocked(
 
     # The pipeline should run end-to-end without raising exceptions.
     # We test with a single story to ensure it flows through all 4 phases.
-    run_weekly_pipeline(story_count=1)
+    await run_weekly_pipeline(story_count=1)

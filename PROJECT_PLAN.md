@@ -158,6 +158,7 @@ flowchart LR
 - [x] Finalize configuration and `.env.example`
 - [x] Update `README.md` with usage instructions
 - [ ] Set up weekly scheduling (cron or equivalent) - *Skipped intentionally: relying on external tools for scheduling.*
+- [x] Telegram Delivery Channel integration (`src/services/telegram/`)
 
 ### Spikes & Research
 

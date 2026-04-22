@@ -5,6 +5,7 @@ from src.config.settings import settings
 from src.pipeline.audio_step import generate_audio
 from src.pipeline.compression_step import compress_audio_files
 from src.pipeline.content_step import collect_content
+from src.pipeline.delivery_step import deliver_episodes
 from src.pipeline.podcast_step import generate_podcasts
 from src.services.audio_converter.models import CompressedAudio
 from src.utils.logger import get_logger
@@ -12,7 +13,7 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-def run_weekly_pipeline(story_count: int = 10) -> list[CompressedAudio]:
+async def run_weekly_pipeline(story_count: int = 10) -> list[CompressedAudio]:
     """Executes the deterministic weekly podcast generation pipeline."""
     logger.info("Starting HackerNews Pipeline for %d stories...", story_count)
 
@@ -67,6 +68,10 @@ def run_weekly_pipeline(story_count: int = 10) -> list[CompressedAudio]:
                     file_path,
                     len(audio.audio_bytes) / 1024 / 1024,
                 )
+
+            # Phase 5: Telegram Delivery
+            logger.info("--- Phase 5: Telegram Delivery ---")
+            await deliver_episodes(compressed_files)
 
         logger.info(
             "Pipeline successfully finished! Total episodes generated: %d",

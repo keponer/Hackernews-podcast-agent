@@ -210,5 +210,7 @@ __marimo__/
 # Output directory
 output/
 
-# PyCharm
+# IDE and OS files
 .idea/
+.DS_Store
+*.DS_Store
