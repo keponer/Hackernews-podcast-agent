@@ -38,14 +38,15 @@ def fast_generation_settings(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.e2e
 @pytest.mark.slow
 @pytest.mark.usefixtures("fast_generation_settings")
-def test_orchestrator_e2e_2_stories() -> None:
+@pytest.mark.asyncio
+async def test_orchestrator_e2e_2_stories() -> None:
     """Run the pipeline end-to-end for 2 stories using real dependencies.
 
     This ensures that Phase 1 (content collection), Phase 2 (LLM content processing),
     and Phase 3 (TTS audio generation) all connect together correctly.
     """
     # Act
-    audio_files = run_weekly_pipeline(story_count=2)
+    audio_files = await run_weekly_pipeline(story_count=2)
 
     # Assert
     # We expect 2 story audio files + 1 weekly roundup = 3 files total.

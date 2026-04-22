@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import sys
 
 from src.config.settings import settings
@@ -8,8 +9,8 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-def main() -> int:
-    """CLI entry point for the HackerNews Podcast Agent."""
+async def main_async() -> int:
+    """Async implementation of the CLI entry point."""
     parser = argparse.ArgumentParser(
         description="HackerNews Podcast Agent. Runs the podcast generation pipeline."
     )
@@ -30,7 +31,7 @@ def main() -> int:
     logger.info("Starting pipeline to process top %d stories", story_count)
 
     try:
-        audio_files = run_weekly_pipeline(story_count=story_count)
+        audio_files = await run_weekly_pipeline(story_count=story_count)
         if audio_files:
             logger.info("Podcast generation successful! Generated files:")
             for audio in audio_files:
@@ -41,6 +42,11 @@ def main() -> int:
     except Exception as e:
         logger.error("Pipeline execution failed: %s", e)
         return 1
+
+
+def main() -> int:
+    """CLI entry point for the HackerNews Podcast Agent."""
+    return asyncio.run(main_async())
 
 
 if __name__ == "__main__":
