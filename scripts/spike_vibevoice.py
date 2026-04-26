@@ -20,13 +20,40 @@ Usage:
 """
 
 import sys
+import logging
+import time
+
+# ── Constants ──────────────────────────────────────────────────────────
+
+SAMPLE_RATE = 24000
+MAX_NEW_TOKENS = 4096
+GENERATION_SEED = 42
+DEFAULT_CFG_SCALE = 1.3
+DEFAULT_TEMPERATURE = 0.7
+DEFAULT_HOST = "0.0.0.0"
+DEFAULT_PORT = 8000
+DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/VibeVoice"
+DEFAULT_VOICES_DIR = "scripts/voices"
+
+# ── Logging ────────────────────────────────────────────────────────────
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger("spike_vibevoice")
 
 
-def run_server() -> None:
+def run_server(
+    host: str, port: int, model_path: str, voices_dir_path: str
+) -> None:
+    """Runs the VibeVoice TTS server with an OpenAI-compatible API."""
     try:
         import gc
         import io
         import os
+        from typing import Any
+        from pathlib import Path
 
         # Aggressively release MPS memory back to the OS instead of caching it
         os.environ["PYTORCH_MPS_HIGH_WATERMARK_RATIO"] = "0.0"
@@ -37,7 +64,7 @@ def run_server() -> None:
         import soundfile as sf
         import torch
         import uvicorn
-        from fastapi import FastAPI, Response
+        from fastapi import FastAPI, Response, HTTPException
         from pydantic import BaseModel, Field
 
         # Import VibeVoice specific processor and model
@@ -46,8 +73,8 @@ def run_server() -> None:
         )
         from vibevoice.processor import VibeVoiceProcessor
     except ImportError as e:
-        print(f"Missing dependency for server: {e}")
-        print(
+        logger.error(f"Missing dependency for server: {e}")
+        logger.error(
             "Please install: pip install torch transformers"
             " soundfile fastapi uvicorn pydantic"
         )
@@ -55,22 +82,34 @@ def run_server() -> None:
 
     app = FastAPI(title="VibeVoice local TTS API (OpenAI Compatible)")
 
-    print("Initializing VibeVoice-1.5B Model...")
+    @app.get("/health")
+    async def health_check():
+        return {
+            "status": "ok",
+            "device": device,
+            "model": model_path,
+            "sample_rate": SAMPLE_RATE,
+        }
+
+    logger.info(f"Initializing VibeVoice-1.5B Model from {model_path}...")
+    start_load = time.time()
     device = (
         "cuda"
         if torch.cuda.is_available()
         else "mps" if torch.backends.mps.is_available() else "cpu"
     )
-    model_path = "/Users/alejandro/Code/LLMs/VibeVoice"
 
-    print("Loading processor...")
+    logger.info("Loading processor...")
     processor = VibeVoiceProcessor.from_pretrained(model_path)
-    print("Loading model...")
+    logger.info("Loading model...")
     if device == "cuda":
         target_dtype = torch.float16
     elif device == "mps":
         # Fall back to float32 on MPS because bfloat16/float16 causes NaNs
         # in multinomial during generation
+        target_dtype = torch.float32
+    else:
+        # Default for CPU
         target_dtype = torch.float32
 
     model = VibeVoiceForConditionalGenerationInference.from_pretrained(
@@ -79,13 +118,22 @@ def run_server() -> None:
         low_cpu_mem_usage=True,
     ).to(device)
     model.eval()
+    logger.info(f"Model loaded in {time.time() - start_load:.2f}s on {device}")
 
     def _chunk_text(text: str) -> list[str]:
+        """Splits text into smaller chunks based on newlines for better generation stability."""
         return [p.strip() for p in text.split("\n") if p.strip()]
 
-    from typing import Any
-
     def _generate_audio_segment(segment: str, voice_path: str | None) -> Any:
+        """Generates audio for a single text segment using the VibeVoice model.
+
+        Args:
+            segment: The text string to synthesize.
+            voice_path: Path to the reference voice sample .wav file.
+
+        Returns:
+            Numpy array containing the synthesized audio samples.
+        """
         script = segment
         voice_samples = [voice_path] if voice_path else None
 
@@ -108,10 +156,10 @@ def run_server() -> None:
         outputs = model.generate(
             **inputs,
             tokenizer=processor.tokenizer,
-            max_new_tokens=4096,  # Set a sane limit per chunk
+            max_new_tokens=MAX_NEW_TOKENS,
             use_cache=True,  # CRITICAL: This reuses previous math
-            cfg_scale=1.3,
-            temperature=0.7,
+            cfg_scale=DEFAULT_CFG_SCALE,
+            temperature=DEFAULT_TEMPERATURE,
             do_sample=True,
         )
 
@@ -145,115 +193,197 @@ def run_server() -> None:
 
     @app.post("/v1/audio/speech")
     async def generate_speech(request: OpenAITTSRequest) -> Response:
-        print(f"Processing request for: {request.voice}")
+        logger.info(f"Processing request for voice: {request.voice} | Input length: {len(request.input)}")
+        total_start = time.time()
 
-        # 1. Use inference_mode to strictly prevent memory growth from graphs
-        with torch.inference_mode():
-            # Determine voice sample path
-            from pathlib import Path
+        try:
+            # 1. Use inference_mode to strictly prevent memory growth from graphs
+            with torch.inference_mode():
+                # Determine voice sample path
+                v_dir = Path(voices_dir_path)
+                voice_path_obj = v_dir / f"{request.voice}.wav"
+                if not voice_path_obj.exists():
+                    logger.warning(
+                        f"Voice sample not found at {voice_path_obj},"
+                        " using first available."
+                    )
+                    available_voices = [
+                        f for f in v_dir.iterdir() if f.suffix == ".wav"
+                    ]
+                    voice_path: str | None = (
+                        str(available_voices[0]) if available_voices else None
+                    )
+                else:
+                    voice_path = str(voice_path_obj)
 
-            voice_path_obj = Path(f"scripts/voices/{request.voice}.wav")
-            if not voice_path_obj.exists():
-                print(
-                    f"⚠️ Voice sample not found at {voice_path_obj},"
-                    " using first available."
+                # Fix seed for consistent generation
+                torch.manual_seed(GENERATION_SEED)
+                if torch.cuda.is_available():
+                    torch.cuda.manual_seed_all(GENERATION_SEED)
+
+                segments = _chunk_text(request.input)
+
+                all_audio_data = []
+
+                logger.info(
+                    f"Divided input into {len(segments)} segments. "
+                    f"Generating Audio using voice: {voice_path}..."
                 )
-                voices_dir = Path("scripts/voices")
-                available_voices = [
-                    f for f in voices_dir.iterdir() if f.suffix == ".wav"
-                ]
-                voice_path: str | None = (
-                    str(available_voices[0]) if available_voices else None
-                )
-            else:
-                voice_path = str(voice_path_obj)
 
-            # Fix seed for consistent generation
-            torch.manual_seed(42)
-            if torch.cuda.is_available():
-                torch.cuda.manual_seed_all(42)
+                for i, segment in enumerate(segments):
+                    seg_start = time.time()
+                    logger.info(
+                        f"  -> Generating segment {i+1}/{len(segments)} "
+                        f"({len(segment)} chars)..."
+                    )
+                    audio_data = _generate_audio_segment(segment, voice_path)
+                    all_audio_data.append(audio_data)
+                    logger.info(f"     Segment {i+1} completed in {time.time() - seg_start:.2f}s")
 
-            segments = _chunk_text(request.input)
+                if all_audio_data:
+                    final_audio_data = np.concatenate(all_audio_data)
+                else:
+                    # Fallback to empty audio if input was empty
+                    final_audio_data = np.zeros(0, dtype=np.float32)
 
-            all_audio_data = []
+                # Save to buffer
+                buffer = io.BytesIO()
+                sf.write(buffer, final_audio_data, SAMPLE_RATE, format="wav")
+                buffer.seek(0)
+                content = buffer.read()
 
-            print(
-                f"Divided input into {len(segments)} segments. "
-                f"Generating Audio using voice: {voice_path}..."
-            )
+                logger.info(f"Total generation completed in {time.time() - total_start:.2f}s | segments={len(segments)} | audio_bytes={len(content)}")
+                return Response(content=content, media_type="audio/wav")
+        except Exception as e:
+            logger.exception("TTS generation failed")
+            raise HTTPException(status_code=500, detail=str(e))
 
-            for i, segment in enumerate(segments):
-                print(
-                    f"  -> Generating segment {i+1}/{len(segments)} "
-                    f"({len(segment)} chars)..."
-                )
-                audio_data = _generate_audio_segment(segment, voice_path)
-                all_audio_data.append(audio_data)
-
-            sample_rate = 24000  # Standard for VibeVoice
-
-            if all_audio_data:
-                final_audio_data = np.concatenate(all_audio_data)
-            else:
-                # Fallback to empty audio if input was empty
-                final_audio_data = np.zeros(0, dtype=np.float32)
-
-            # Save to buffer
-            buffer = io.BytesIO()
-            sf.write(buffer, final_audio_data, sample_rate, format="wav")
-            buffer.seek(0)
-            content = buffer.read()
-
-            return Response(content=content, media_type="audio/wav")
-
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host=host, port=port)
 
 
-def block_client() -> None:
+def block_client(base_url: str, voice: str, text: str, output_file: str) -> None:
+    """Tests the server by sending an OpenAI-compatible request."""
     try:
         import httpx
         from openai import OpenAI
     except ImportError:
-        print("Missing 'openai'. Please pip install openai.")
+        logger.error("Missing 'openai'. Please pip install openai.")
         sys.exit(1)
 
-    print(
-        "Sending OpenAI-compatible request to http://localhost:8000/v1/audio/speech..."
-    )
+    # Health check
+    try:
+        health_url = base_url.replace("/v1", "/health")
+        logger.info(f"Checking server health at {health_url}...")
+        with httpx.Client() as h_client:
+            h_resp = h_client.get(health_url)
+            h_resp.raise_for_status()
+            logger.info(f"Server health OK: {h_resp.json()}")
+    except Exception as e:
+        logger.error(f"Server health check failed: {e}")
+        logger.info("Make sure the server is running.")
+        return
+
+    logger.info(f"Sending OpenAI-compatible request to {base_url}/audio/speech...")
 
     # We point the standard OpenAI client at our local server
     client = OpenAI(
-        base_url="http://localhost:8000/v1",
+        base_url=base_url,
         api_key="not-needed",  # Local API doesn't need a real key
         http_client=httpx.Client(),
     )
 
     try:
+        start_time = time.time()
         response = client.audio.speech.create(
             model="vibevoice-1.5b",
-            voice="en-Frank_man",  # VibeVoice speaker ID — maps to a .wav sample
-            input="Wellcome to the microsoft call center, how can i help you?",
+            voice=voice,
+            input=text,
         )
 
-        output_file = "vibevoice_openai_output.wav"
         response.stream_to_file(output_file)
 
-        print(f"✅ Success! Audio saved to {output_file}")
+        logger.info(f"Success! Audio saved to {output_file} in {time.time() - start_time:.2f}s")
     except Exception as e:
-        print(f"❌ Error: {e}")
-        print(
-            "Make sure the server is running via"
-            " 'python scripts/spike_vibevoice.py serve'"
-        )
+        logger.error(f"Error: {e}")
+        logger.info("Make sure the server is running.")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ["serve", "call"]:
-        print("Usage: python scripts/spike_vibevoice.py [serve|call]")
-        sys.exit(1)
+    import argparse
 
-    mode = sys.argv[1]
-    if mode == "serve":
-        run_server()
-    elif mode == "call":
-        block_client()
+    parser = argparse.ArgumentParser(
+        description="VibeVoice local TTS API (OpenAI Compatible) spike script."
+    )
+    subparsers = parser.add_subparsers(dest="mode", help="Mode: serve or call")
+
+    # Serve subcommand
+    serve_parser = subparsers.add_parser("serve", help="Start the TTS server")
+    serve_parser.add_argument(
+        "--host", type=str, default=DEFAULT_HOST, help=f"Host to bind (default: {DEFAULT_HOST})"
+    )
+    serve_parser.add_argument(
+        "--port", type=int, default=DEFAULT_PORT, help=f"Port to bind (default: {DEFAULT_PORT})"
+    )
+    serve_parser.add_argument(
+        "--model-path",
+        type=str,
+        default=DEFAULT_MODEL_PATH,
+        help=f"Path to VibeVoice model (default: {DEFAULT_MODEL_PATH})",
+    )
+    serve_parser.add_argument(
+        "--voices-dir",
+        type=str,
+        default=DEFAULT_VOICES_DIR,
+        help=f"Path to voice samples directory (default: {DEFAULT_VOICES_DIR})",
+    )
+
+    # Call subcommand
+    call_parser = subparsers.add_parser("call", help="Test the TTS server with a client request")
+    call_parser.add_argument(
+        "--url",
+        type=str,
+        default=f"http://localhost:{DEFAULT_PORT}/v1",
+        help=f"Server base URL (default: http://localhost:{DEFAULT_PORT}/v1)",
+    )
+    call_parser.add_argument(
+        "--voice",
+        type=str,
+        default="en-Frank_man",
+        help="Speaker voice (default: en-Frank_man)",
+    )
+    call_parser.add_argument(
+        "--text",
+        type=str,
+        default="Wellcome to the microsoft call center, how can i help you?",
+        help="Text to synthesize",
+    )
+    call_parser.add_argument(
+        "--output",
+        type=str,
+        default="vibevoice_openai_output.wav",
+        help="Output filename (default: vibevoice_openai_output.wav)",
+    )
+
+    # Help subcommand
+    subparsers.add_parser("help", help="Show this help message and exit")
+
+    args = parser.parse_args()
+
+    if args.mode == "serve":
+        run_server(args.host, args.port, args.model_path, args.voices_dir)
+    elif args.mode == "call":
+        block_client(args.url, args.voice, args.text, args.output)
+    elif args.mode == "help":
+        parser.print_help()
+        print("\n--- 'serve' command arguments ---")
+        serve_parser.print_help()
+        print("\n--- 'call' command arguments ---")
+        call_parser.print_help()
+        sys.exit(0)
+    else:
+        parser.print_help()
+        print("\n--- 'serve' command arguments ---")
+        serve_parser.print_help()
+        print("\n--- 'call' command arguments ---")
+        call_parser.print_help()
+        sys.exit(1)
