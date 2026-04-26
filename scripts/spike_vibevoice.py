@@ -19,8 +19,8 @@ Usage:
   python scripts/spike_vibevoice.py call
 """
 
-import sys
 import logging
+import sys
 import time
 
 # ── Constants ──────────────────────────────────────────────────────────
@@ -44,16 +44,14 @@ logging.basicConfig(
 logger = logging.getLogger("spike_vibevoice")
 
 
-def run_server(
-    host: str, port: int, model_path: str, voices_dir_path: str
-) -> None:
+def run_server(host: str, port: int, model_path: str, voices_dir_path: str) -> None:
     """Runs the VibeVoice TTS server with an OpenAI-compatible API."""
     try:
         import gc
         import io
         import os
-        from typing import Any
         from pathlib import Path
+        from typing import Any
 
         # Aggressively release MPS memory back to the OS instead of caching it
         os.environ["PYTORCH_MPS_HIGH_WATERMARK_RATIO"] = "0.0"
@@ -64,7 +62,7 @@ def run_server(
         import soundfile as sf
         import torch
         import uvicorn
-        from fastapi import FastAPI, Response, HTTPException
+        from fastapi import FastAPI, HTTPException, Response
         from pydantic import BaseModel, Field
 
         # Import VibeVoice specific processor and model
@@ -83,7 +81,7 @@ def run_server(
     app = FastAPI(title="VibeVoice local TTS API (OpenAI Compatible)")
 
     @app.get("/health")
-    async def health_check():
+    async def health_check() -> dict[str, Any]:
         return {
             "status": "ok",
             "device": device,
@@ -121,7 +119,7 @@ def run_server(
     logger.info(f"Model loaded in {time.time() - start_load:.2f}s on {device}")
 
     def _chunk_text(text: str) -> list[str]:
-        """Splits text into smaller chunks based on newlines for better generation stability."""
+        """Splits text into smaller chunks for better generation stability."""
         return [p.strip() for p in text.split("\n") if p.strip()]
 
     def _generate_audio_segment(segment: str, voice_path: str | None) -> Any:
@@ -193,7 +191,11 @@ def run_server(
 
     @app.post("/v1/audio/speech")
     async def generate_speech(request: OpenAITTSRequest) -> Response:
-        logger.info(f"Processing request for voice: {request.voice} | Input length: {len(request.input)}")
+        logger.info(
+            "Processing request for voice: %s | Input length: %d",
+            request.voice,
+            len(request.input),
+        )
         total_start = time.time()
 
         try:
@@ -238,7 +240,11 @@ def run_server(
                     )
                     audio_data = _generate_audio_segment(segment, voice_path)
                     all_audio_data.append(audio_data)
-                    logger.info(f"     Segment {i+1} completed in {time.time() - seg_start:.2f}s")
+                    logger.info(
+                        "     Segment %d completed in %.2fs",
+                        i + 1,
+                        time.time() - seg_start,
+                    )
 
                 if all_audio_data:
                     final_audio_data = np.concatenate(all_audio_data)
@@ -252,11 +258,17 @@ def run_server(
                 buffer.seek(0)
                 content = buffer.read()
 
-                logger.info(f"Total generation completed in {time.time() - total_start:.2f}s | segments={len(segments)} | audio_bytes={len(content)}")
+                logger.info(
+                    "Total generation completed in %.2fs | segments=%d | "
+                    "audio_bytes=%d",
+                    time.time() - total_start,
+                    len(segments),
+                    len(content),
+                )
                 return Response(content=content, media_type="audio/wav")
         except Exception as e:
             logger.exception("TTS generation failed")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(status_code=500, detail=str(e)) from e
 
     uvicorn.run(app, host=host, port=port)
 
@@ -302,7 +314,11 @@ def block_client(base_url: str, voice: str, text: str, output_file: str) -> None
 
         response.stream_to_file(output_file)
 
-        logger.info(f"Success! Audio saved to {output_file} in {time.time() - start_time:.2f}s")
+        logger.info(
+            "Success! Audio saved to %s in %.2fs",
+            output_file,
+            time.time() - start_time,
+        )
     except Exception as e:
         logger.error(f"Error: {e}")
         logger.info("Make sure the server is running.")
@@ -319,10 +335,16 @@ if __name__ == "__main__":
     # Serve subcommand
     serve_parser = subparsers.add_parser("serve", help="Start the TTS server")
     serve_parser.add_argument(
-        "--host", type=str, default=DEFAULT_HOST, help=f"Host to bind (default: {DEFAULT_HOST})"
+        "--host",
+        type=str,
+        default=DEFAULT_HOST,
+        help=f"Host to bind (default: {DEFAULT_HOST})",
     )
     serve_parser.add_argument(
-        "--port", type=int, default=DEFAULT_PORT, help=f"Port to bind (default: {DEFAULT_PORT})"
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"Port to bind (default: {DEFAULT_PORT})",
     )
     serve_parser.add_argument(
         "--model-path",
@@ -338,7 +360,9 @@ if __name__ == "__main__":
     )
 
     # Call subcommand
-    call_parser = subparsers.add_parser("call", help="Test the TTS server with a client request")
+    call_parser = subparsers.add_parser(
+        "call", help="Test the TTS server with a client request"
+    )
     call_parser.add_argument(
         "--url",
         type=str,

@@ -22,9 +22,10 @@ Usage:
   python scripts/spike_qwen3_tts.py call
 """
 
-import sys
 import logging
+import sys
 import time
+from typing import Any
 
 # ── Constants ──────────────────────────────────────────────────────────
 
@@ -38,8 +39,15 @@ DEFAULT_LANGUAGE = "English"
 
 # Speakers natively supported by the CustomVoice model
 SUPPORTED_SPEAKERS = {
-    "ryan", "aiden", "vivian", "serena",
-    "uncle_fu", "dylan", "eric", "ono_anna", "sohee",
+    "ryan",
+    "aiden",
+    "vivian",
+    "serena",
+    "uncle_fu",
+    "dylan",
+    "eric",
+    "ono_anna",
+    "sohee",
 }
 
 # ── Logging ────────────────────────────────────────────────────────────
@@ -51,9 +59,7 @@ logging.basicConfig(
 logger = logging.getLogger("spike_qwen3_tts")
 
 
-def run_server(
-    host: str, port: int, model_path: str
-) -> None:
+def run_server(host: str, port: int, model_path: str) -> None:
     """Runs the Qwen3-TTS CustomVoice server with an OpenAI-compatible API."""
     try:
         import gc
@@ -67,9 +73,8 @@ def run_server(
         import soundfile as sf
         import torch
         import uvicorn
-        from fastapi import FastAPI, Response, HTTPException
+        from fastapi import FastAPI, HTTPException, Response
         from pydantic import BaseModel, Field
-
         from qwen_tts import Qwen3TTSModel
     except ImportError as e:
         logger.error(f"Missing dependency for server: {e}")
@@ -119,7 +124,7 @@ def run_server(
     )
 
     @app.get("/health")
-    async def health_check():
+    async def health_check() -> dict[str, Any]:
         return {
             "status": "ok",
             "device": device,
@@ -129,7 +134,7 @@ def run_server(
         }
 
     def _chunk_text(text: str) -> list[str]:
-        """Splits text into smaller chunks based on newlines for better generation stability."""
+        """Splits text into smaller chunks for better generation stability."""
         return [p.strip() for p in text.split("\n") if p.strip()]
 
     def _generate_audio_segment(
@@ -137,7 +142,7 @@ def run_server(
         speaker: str,
         language: str,
         instruct: str | None,
-    ) -> tuple[list, int]:
+    ) -> tuple[list[np.ndarray], int]:
         """Generates audio for a single text segment using Qwen3-TTS CustomVoice.
 
         Args:
@@ -149,7 +154,7 @@ def run_server(
         Returns:
             Tuple of (list of numpy wav arrays, sample_rate).
         """
-        kwargs: dict = {
+        kwargs: dict[str, Any] = {
             "text": segment,
             "language": language,
             "speaker": speaker,
@@ -177,7 +182,11 @@ def run_server(
 
     @app.post("/v1/audio/speech")
     async def generate_speech(request: OpenAITTSRequest) -> Response:
-        logger.info(f"Processing request for voice: {request.voice} | Input length: {len(request.input)}")
+        logger.info(
+            "Processing request for voice: %s | Input length: %d",
+            request.voice,
+            len(request.input),
+        )
         total_start = time.time()
 
         try:
@@ -195,10 +204,14 @@ def run_server(
                 else:
                     # Use the canonical casing from config
                     speaker_map = {
-                        "ryan": "Ryan", "aiden": "Aiden",
-                        "vivian": "Vivian", "serena": "Serena",
-                        "uncle_fu": "Uncle_Fu", "dylan": "Dylan",
-                        "eric": "Eric", "ono_anna": "Ono_Anna",
+                        "ryan": "Ryan",
+                        "aiden": "Aiden",
+                        "vivian": "Vivian",
+                        "serena": "Serena",
+                        "uncle_fu": "Uncle_Fu",
+                        "dylan": "Dylan",
+                        "eric": "Eric",
+                        "ono_anna": "Ono_Anna",
                         "sohee": "Sohee",
                     }
                     speaker = speaker_map.get(speaker_lower, DEFAULT_SPEAKER)
@@ -210,7 +223,7 @@ def run_server(
 
                 segments = _chunk_text(request.input)
 
-                all_audio_data: list = []
+                all_audio_data: list[np.ndarray] = []
                 actual_sr = sample_rate
 
                 logger.info(
@@ -231,7 +244,11 @@ def run_server(
                     if wavs:
                         all_audio_data.append(wavs[0])
                     actual_sr = sr
-                    logger.info(f"     Segment {i+1} completed in {time.time() - seg_start:.2f}s")
+                    logger.info(
+                        "     Segment %d completed in %.2fs",
+                        i + 1,
+                        time.time() - seg_start,
+                    )
 
                 if all_audio_data:
                     final_audio_data = np.concatenate(all_audio_data)
@@ -244,11 +261,17 @@ def run_server(
                 buffer.seek(0)
                 content = buffer.read()
 
-                logger.info(f"Total generation completed in {time.time() - total_start:.2f}s | segments={len(segments)} | audio_bytes={len(content)}")
+                logger.info(
+                    "Total generation completed in %.2fs | segments=%d | "
+                    "audio_bytes=%d",
+                    time.time() - total_start,
+                    len(segments),
+                    len(content),
+                )
                 return Response(content=content, media_type="audio/wav")
         except Exception as e:
             logger.exception("TTS generation failed")
-            raise HTTPException(status_code=500, detail=str(e))
+            raise HTTPException(status_code=500, detail=str(e)) from e
 
     uvicorn.run(app, host=host, port=port)
 
@@ -294,7 +317,11 @@ def block_client(base_url: str, voice: str, text: str, output_file: str) -> None
 
         response.stream_to_file(output_file)
 
-        logger.info(f"Success! Audio saved to {output_file} in {time.time() - start_time:.2f}s")
+        logger.info(
+            "Success! Audio saved to %s in %.2fs",
+            output_file,
+            time.time() - start_time,
+        )
     except Exception as e:
         logger.error(f"Error: {e}")
         logger.info("Make sure the server is running.")
@@ -304,17 +331,23 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Qwen3-TTS CustomVoice local TTS API (OpenAI Compatible) spike script."
+        description="Qwen3-TTS CustomVoice local TTS API (OpenAI Compatible) spike."
     )
     subparsers = parser.add_subparsers(dest="mode", help="Mode: serve or call")
 
     # Serve subcommand
     serve_parser = subparsers.add_parser("serve", help="Start the TTS server")
     serve_parser.add_argument(
-        "--host", type=str, default=DEFAULT_HOST, help=f"Host to bind (default: {DEFAULT_HOST})"
+        "--host",
+        type=str,
+        default=DEFAULT_HOST,
+        help=f"Host to bind (default: {DEFAULT_HOST})",
     )
     serve_parser.add_argument(
-        "--port", type=int, default=DEFAULT_PORT, help=f"Port to bind (default: {DEFAULT_PORT})"
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"Port to bind (default: {DEFAULT_PORT})",
     )
     serve_parser.add_argument(
         "--model-path",
@@ -324,7 +357,9 @@ if __name__ == "__main__":
     )
 
     # Call subcommand
-    call_parser = subparsers.add_parser("call", help="Test the TTS server with a client request")
+    call_parser = subparsers.add_parser(
+        "call", help="Test the TTS server with a client request"
+    )
     call_parser.add_argument(
         "--url",
         type=str,
@@ -335,12 +370,15 @@ if __name__ == "__main__":
         "--voice",
         type=str,
         default=DEFAULT_SPEAKER,
-        help=f"Speaker voice (default: {DEFAULT_SPEAKER}). Options: {', '.join(sorted(SUPPORTED_SPEAKERS))}",
+        help=(
+            f"Speaker voice (default: {DEFAULT_SPEAKER}). "
+            f"Options: {', '.join(sorted(SUPPORTED_SPEAKERS))}"
+        ),
     )
     call_parser.add_argument(
         "--text",
         type=str,
-        default="Welcome to the HackerNews weekly podcast. Let's dive into this week's top stories.",
+        default="Welcome to the HackerNews weekly podcast.",
         help="Text to synthesize",
     )
     call_parser.add_argument(
