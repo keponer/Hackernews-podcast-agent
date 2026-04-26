@@ -43,6 +43,11 @@ class TTSRealClient(TTSClient):
 
     def _format_script_text(self, script: PodcastScript | RoundupScript) -> str:
         """Convert a sequence of DialogueTurn objects into a continuous string."""
+        # For Qwen3-TTS-12Hz-1.7B-CustomVoice, we don't want the speaker names
+        # included in the text as the model handles voices differently.
+        if tts_settings.TTS_MODEL == "Qwen3-TTS-12Hz-1.7B-CustomVoice":
+            return "\n\n".join(turn.text for turn in script.dialogue)
+
         # For VibeVoice, the script formatting is handled cleanly at the server
         # level, but we concatenate the lines with newlines so natural pauses
         # are respected in generation.
