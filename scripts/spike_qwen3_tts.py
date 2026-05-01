@@ -29,13 +29,17 @@ from typing import Any
 
 # ── Constants ──────────────────────────────────────────────────────────
 
-MAX_NEW_TOKENS = 8192
+MAX_NEW_TOKENS = 2048
 GENERATION_SEED = 42
 DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 8000
 DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "English"
+DEFAULT_INSTRUCTIONS = "Clear, standard speech"
+DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
+DEFAULT_TOP_P = 0.9
+DEFAULT_REPETITION_PENALTY = 1.1 # Prevents stuttering/looping
 
 # Speakers natively supported by the CustomVoice model
 SUPPORTED_SPEAKERS = {
@@ -141,7 +145,9 @@ def run_server(host: str, port: int, model_path: str) -> None:
         segment: str,
         speaker: str,
         language: str,
-        instruct: str | None,
+        instruct: str,
+        temperature: float = DEFAULT_TEMPERATURE,
+        top_p: float = DEFAULT_TOP_P,
     ) -> tuple[list[np.ndarray], int]:
         """Generates audio for a single text segment using Qwen3-TTS CustomVoice.
 
@@ -155,13 +161,16 @@ def run_server(host: str, port: int, model_path: str) -> None:
             Tuple of (list of numpy wav arrays, sample_rate).
         """
         kwargs: dict[str, Any] = {
-            "text": segment,
-            "language": language,
-            "speaker": speaker,
-            "max_new_tokens": MAX_NEW_TOKENS,
-        }
-        if instruct:
-            kwargs["instruct"] = instruct
+        "text": segment,
+        "language": language,
+        "speaker": speaker,
+        "max_new_tokens": MAX_NEW_TOKENS,
+        "instruct": instruct,
+        "temperature": temperature,
+        "top_p": top_p,
+        "repetition_penalty": DEFAULT_REPETITION_PENALTY, # Crucial for hallucinations
+        "top_k": 50,
+    }
 
         wavs, sr = model.generate_custom_voice(**kwargs)
 
@@ -183,9 +192,10 @@ def run_server(host: str, port: int, model_path: str) -> None:
     @app.post("/v1/audio/speech")
     async def generate_speech(request: OpenAITTSRequest) -> Response:
         logger.info(
-            "Processing request for voice: %s | Input length: %d",
+            "Processing request for voice: %s | Input length: %d, input: %s",
             request.voice,
             len(request.input),
+            request.input
         )
         total_start = time.time()
 
@@ -236,9 +246,13 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     logger.info(
                         f"  -> Generating segment {i+1}/{len(segments)} "
                         f"({len(segment)} chars)..."
+                        f"Segment: {segment}"
                     )
                     wavs, sr = _generate_audio_segment(
-                        segment, speaker, DEFAULT_LANGUAGE, instruct=None
+                        segment + " . .", # Adding trailing dots creates a natural decay/silence
+                        speaker, 
+                        DEFAULT_LANGUAGE, 
+                        instruct=DEFAULT_INSTRUCTIONS
                     )
                     # wavs is a list; take the first (single inference)
                     if wavs:
