@@ -162,9 +162,10 @@ flowchart LR
 
 ### Spikes & Research
 
-- [x] **Spike: TTS model selection** — Evaluate local TTS models and pick one (Decided on VibeVoice, see `docs/architecture/decisions/0002-tts-model-vibevoice.md`)
-- [x] **Spike: Audio output format** — Created `scripts/spike_vibevoice.py` to test VibeVoice inference and output format (.wav works).
+- [x] **Spike: TTS model selection** — Evaluate local TTS models and pick one (Decided on Qwen3-TTS, see `scripts/spike_qwen3_tts_mlx.py`)
+- [x] **Spike: Audio output format** — Created `scripts/spike_vibevoice.py` and `scripts/spike_qwen3_tts_mlx.py` to test local inference and output format (.wav works).
 - [x] **Spike: Telegram Delivery Channel** — Researched Bot + Channel integration for automated audio delivery (See `docs/architecture/decisions/0003-telegram-delivery-channel.md`).
+- [x] **Spike: Qwen3-TTS MLX Optimization** — Implemented optimized MLX version of Qwen3-TTS for Apple Silicon.
 - [ ] **Spike: Dual-host podcast format** — After single narrator works, explore 2-host dialog
 
 ### Discovered Issues & Extras
@@ -197,7 +198,7 @@ flowchart LR
 | # | Topic | Decision |
 |---|-------|----------|
 | 1 | **Local LLM** | **Generic OpenAI Compatible** (e.g. LM Studio, llama.cpp) for summarization and script generation |
-| 2 | **TTS** | Local model — **VibeVoice** (Selected for long-term consistency and multi-speaker podcast format) |
+| 2 | **TTS** | Local model — **Qwen3-TTS** (Selected for quality, custom voice support, and MLX optimization) |
 | 3 | **Podcast format** | **Single narrator** initially; extend to 2 hosts later |
 | 4 | **Audio format** | **`.mp3`** (Compressed from `.wav` via `audio_converter` service) |
 | 5 | **Scheduling** | **To be spiked** |
