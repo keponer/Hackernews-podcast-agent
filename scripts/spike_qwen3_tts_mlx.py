@@ -36,6 +36,8 @@ DEFAULT_INSTRUCTIONS = "Clear, standard speech"
 DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.05 # Prevents stuttering/looping
+PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.5 # Pause duration between generated phrases
+
 
 # Speakers natively supported by the CustomVoice model
 SUPPORTED_SPEAKERS = {
@@ -199,7 +201,15 @@ def run_server(host: str, port: int, model_path: str) -> None:
             import mlx.core as mx
             mx.random.seed(42)
 
-            segments = _chunk_text(request.input)
+            import json
+            try:
+                script_data = json.loads(request.input)
+                if isinstance(script_data, dict) and "dialogue" in script_data:
+                    segments = [turn["text"].strip() for turn in script_data["dialogue"] if turn.get("text", "").strip()]
+                else:
+                    segments = _chunk_text(request.input)
+            except (json.JSONDecodeError, TypeError):
+                segments = _chunk_text(request.input)
 
             all_audio_data: list[np.ndarray] = []
             actual_sr = sample_rate
@@ -218,11 +228,17 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 )
                 # Adding trailing dots creates a natural decay/silence
                 wavs, sr = _generate_audio_segment(
-                    segment + " . .", 
+                    segment, 
                     speaker, 
                     DEFAULT_LANGUAGE, 
                     instruct=DEFAULT_INSTRUCTIONS
                 )
+                
+                # Add a synthetic pause before appending the next segment 
+                if len(all_audio_data) > 0:
+                    silence = np.zeros(int(actual_sr * PAUSE_BETWEEN_SEGMENTS_SECONDS), dtype=np.float32)
+                    all_audio_data.append(silence)
+
                 if wavs:
                     all_audio_data.extend(wavs)
                 actual_sr = sr
