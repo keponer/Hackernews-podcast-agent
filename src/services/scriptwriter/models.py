@@ -8,6 +8,10 @@ class DialogueTurn(BaseModel):
 
     speaker: str = Field(description="The name of the speaker (e.g., 'Speaker 1').")
     text: str = Field(description="The exact words the speaker should say.")
+    instruct: str | None = Field(
+        default=None,
+        description="Instructions for the TTS voice (e.g., 'Speak happily', 'Tone of surprise').",
+    )
 
 
 class PodcastScript(BaseModel):
