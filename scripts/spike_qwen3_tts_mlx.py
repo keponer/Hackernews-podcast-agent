@@ -206,17 +206,29 @@ def run_server(host: str, port: int, model_path: str) -> None:
             try:
                 script_data = json.loads(request.input)
                 if isinstance(script_data, dict) and "dialogue" in script_data:
-                    logger.info("The script is properly formatted, extracting text.")
-                    segments = [
-                        turn["text"].strip()
-                        for turn in script_data["dialogue"]
-                        if turn.get("text", "").strip()
-                    ]
+                    logger.info(
+                        "The script is properly formatted, "
+                        "extracting text and instructions."
+                    )
+                    segments = []
+                    for turn in script_data["dialogue"]:
+                        text = turn.get("text", "").strip()
+                        if text:
+                            segments.append({
+                                "text": text,
+                                "instruct": turn.get("instruct") or DEFAULT_INSTRUCTIONS
+                            })
                 else:
                     logger.info("The script is not properly formatted.")
-                    segments = _chunk_text(request.input)
+                    segments = [
+                        {"text": seg, "instruct": DEFAULT_INSTRUCTIONS}
+                        for seg in _chunk_text(request.input)
+                    ]
             except (json.JSONDecodeError, TypeError):
-                segments = _chunk_text(request.input)
+                segments = [
+                    {"text": seg, "instruct": DEFAULT_INSTRUCTIONS}
+                    for seg in _chunk_text(request.input)
+                ]
 
             all_audio_data: list[np.ndarray] = []
             actual_sr = sample_rate
@@ -226,16 +238,19 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 f"Generating audio with speaker: {speaker}..."
             )
 
-            for i, segment in enumerate(segments):
+            for i, segment_data in enumerate(segments):
+                segment_text = segment_data["text"]
+                segment_instruct = segment_data["instruct"]
+                
                 seg_start = time.time()
                 logger.info(
                     f"  -> Generating segment {i+1}/{len(segments)} "
-                    f"({len(segment)} chars)..."
-                    f"Segment: {segment}"
+                    f"({len(segment_text)} chars)..."
+                    f"Segment: {segment_text} | Instruct: {segment_instruct}"
                 )
                 # Adding trailing dots creates a natural decay/silence
                 wavs, sr = _generate_audio_segment(
-                    segment, speaker, DEFAULT_LANGUAGE, instruct=DEFAULT_INSTRUCTIONS
+                    segment_text, speaker, DEFAULT_LANGUAGE, instruct=segment_instruct
                 )
 
                 # Add a synthetic pause before appending the next segment
