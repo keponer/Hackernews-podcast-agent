@@ -164,7 +164,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
     @app.post("/v1/audio/speech")
     async def generate_speech(request: OpenAITTSRequest) -> Response:
         logger.info(
-            "Processing request for voice: %s | Input length: %d, input: %s",
+            "Processing request for voice: %s | \n Input length: %d, \n input: %s",
             request.voice,
             len(request.input),
             request.input
@@ -205,8 +205,10 @@ def run_server(host: str, port: int, model_path: str) -> None:
             try:
                 script_data = json.loads(request.input)
                 if isinstance(script_data, dict) and "dialogue" in script_data:
+                    logger.info("The script is properly formatted, extracting text.")
                     segments = [turn["text"].strip() for turn in script_data["dialogue"] if turn.get("text", "").strip()]
                 else:
+                    logger.info("The script is not properly formatted.")
                     segments = _chunk_text(request.input)
             except (json.JSONDecodeError, TypeError):
                 segments = _chunk_text(request.input)
