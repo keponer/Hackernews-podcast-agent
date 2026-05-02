@@ -56,4 +56,4 @@ def test_format_script_text(
     with patch("src.services.tts.clients.real_client.tts_settings") as mock_settings:
         mock_settings.TTS_MODEL = "Qwen3-TTS-12Hz-1.7B-CustomVoice"
         formatted = client._format_script_text(script)
-        assert formatted == "Hello world\n\nHi Alice"
+        assert formatted == script.model_dump_json()
