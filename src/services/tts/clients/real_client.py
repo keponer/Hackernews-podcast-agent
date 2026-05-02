@@ -46,7 +46,8 @@ class TTSRealClient(TTSClient):
         # For Qwen3-TTS-12Hz-1.7B-CustomVoice, we don't want the speaker names
         # included in the text as the model handles voices differently.
         if tts_settings.TTS_MODEL == "Qwen3-TTS-12Hz-1.7B-CustomVoice":
-            return "\n\n".join(turn.text for turn in script.dialogue)
+            logger.info("Script for Qwen3-TTS-12Hz-1.7B-CustomVoice sent")
+            return script.model_dump_json()
 
         # For VibeVoice, the script formatting is handled cleanly at the server
         # level, but we concatenate the lines with newlines so natural pauses
