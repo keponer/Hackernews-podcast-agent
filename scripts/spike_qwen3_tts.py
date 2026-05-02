@@ -39,7 +39,7 @@ DEFAULT_LANGUAGE = "English"
 DEFAULT_INSTRUCTIONS = "Clear, standard speech"
 DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
-DEFAULT_REPETITION_PENALTY = 1.1 # Prevents stuttering/looping
+DEFAULT_REPETITION_PENALTY = 1.1  # Prevents stuttering/looping
 
 # Speakers natively supported by the CustomVoice model
 SUPPORTED_SPEAKERS = {
@@ -161,16 +161,17 @@ def run_server(host: str, port: int, model_path: str) -> None:
             Tuple of (list of numpy wav arrays, sample_rate).
         """
         kwargs: dict[str, Any] = {
-        "text": segment,
-        "language": language,
-        "speaker": speaker,
-        "max_new_tokens": MAX_NEW_TOKENS,
-        "instruct": instruct,
-        "temperature": temperature,
-        "top_p": top_p,
-        "repetition_penalty": DEFAULT_REPETITION_PENALTY, # Crucial for hallucinations
-        "top_k": 50,
-    }
+            "text": segment,
+            "language": language,
+            "speaker": speaker,
+            "max_new_tokens": MAX_NEW_TOKENS,
+            "instruct": instruct,
+            "temperature": temperature,
+            "top_p": top_p,
+            # Crucial for hallucinations
+            "repetition_penalty": DEFAULT_REPETITION_PENALTY,
+            "top_k": 50,
+        }
 
         wavs, sr = model.generate_custom_voice(**kwargs)
 
@@ -195,7 +196,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
             "Processing request for voice: %s | Input length: %d, input: %s",
             request.voice,
             len(request.input),
-            request.input
+            request.input,
         )
         total_start = time.time()
 
@@ -248,11 +249,12 @@ def run_server(host: str, port: int, model_path: str) -> None:
                         f"({len(segment)} chars)..."
                         f"Segment: {segment}"
                     )
+                    # Adding trailing dots creates a natural decay/silence
                     wavs, sr = _generate_audio_segment(
-                        segment + " . .", # Adding trailing dots creates a natural decay/silence
-                        speaker, 
-                        DEFAULT_LANGUAGE, 
-                        instruct=DEFAULT_INSTRUCTIONS
+                        segment + " . .",
+                        speaker,
+                        DEFAULT_LANGUAGE,
+                        instruct=DEFAULT_INSTRUCTIONS,
                     )
                     # wavs is a list; take the first (single inference)
                     if wavs:

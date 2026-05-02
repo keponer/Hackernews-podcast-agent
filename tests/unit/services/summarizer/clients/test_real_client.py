@@ -52,7 +52,7 @@ class TestSummarizerRealClientArticle:
 
         assert isinstance(result, ArticleSummary)
         assert result.title == "Test Article"
-        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=4096)
+        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=16384)
         mock_llm.with_structured_output.assert_called_once_with(ArticleSummary)
         mock_structured.invoke.assert_called_once()
 
@@ -90,7 +90,7 @@ class TestSummarizerRealClientComments:
 
         assert isinstance(result, CommentsSummary)
         assert result.story_id == 42
-        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=4096)
+        mock_get_llm.assert_called_once_with(temperature=0.3, max_tokens=16384)
         mock_llm.with_structured_output.assert_called_once_with(CommentsSummary)
         mock_structured.invoke.assert_called_once()
 
@@ -131,4 +131,4 @@ class TestSummarizerRealClientComments:
         client.summarize_article(title="Test", text="Very long text")
 
         mock_get_strategy.assert_called_once()
-        mock_strategy.reduce.assert_called_once_with("Very long text", max_tokens=6000)
+        mock_strategy.reduce.assert_called_once_with("Very long text", max_tokens=16384)

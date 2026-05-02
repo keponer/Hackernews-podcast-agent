@@ -35,8 +35,8 @@ DEFAULT_LANGUAGE = "en"
 DEFAULT_INSTRUCTIONS = "Clear, standard speech"
 DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
-DEFAULT_REPETITION_PENALTY = 1.05 # Prevents stuttering/looping
-PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.5 # Pause duration between generated phrases
+DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
+PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.5  # Pause duration between generated phrases
 
 
 # Speakers natively supported by the CustomVoice model
@@ -70,7 +70,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
         # Silence HuggingFace deadlocks warnings on multiprocessing
         os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-        import mlx.core as mx
         import numpy as np
         import soundfile as sf
         import uvicorn
@@ -93,8 +92,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
     sample_rate = model.sample_rate
 
     logger.info(
-        f"Model loaded in {time.time() - start_load:.2f}s "
-        f"(sr={sample_rate})"
+        f"Model loaded in {time.time() - start_load:.2f}s " f"(sr={sample_rate})"
     )
 
     @app.get("/health")
@@ -118,7 +116,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
         temperature: float = DEFAULT_TEMPERATURE,
         top_p: float = DEFAULT_TOP_P,
     ) -> tuple[list[np.ndarray], int]:
-        """Generates audio for a single text segment using Qwen3-TTS CustomVoice via MLX.
+        """Generates audio for a single text segment using Qwen3-TTS via MLX.
 
         Args:
             segment: The text string to synthesize.
@@ -142,10 +140,11 @@ def run_server(host: str, port: int, model_path: str) -> None:
             "verbose": False,
         }
 
-        # The mlx_audio model.generate returns a generator yielding GenerationResult objects
+        # The mlx_audio model.generate returns a generator yielding
+        # GenerationResult objects
         wavs = []
         sr = sample_rate
-        
+
         results = model.generate(**kwargs)
         for result in results:
             wavs.append(np.array(result.audio, dtype=np.float32))
@@ -167,7 +166,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
             "Processing request for voice: %s | \n Input length: %d, \n input: %s",
             request.voice,
             len(request.input),
-            request.input
+            request.input,
         )
         total_start = time.time()
 
@@ -199,14 +198,20 @@ def run_server(host: str, port: int, model_path: str) -> None:
 
             # Note: For MLX, we use mx.random.seed if deterministic output is needed
             import mlx.core as mx
+
             mx.random.seed(42)
 
             import json
+
             try:
                 script_data = json.loads(request.input)
                 if isinstance(script_data, dict) and "dialogue" in script_data:
                     logger.info("The script is properly formatted, extracting text.")
-                    segments = [turn["text"].strip() for turn in script_data["dialogue"] if turn.get("text", "").strip()]
+                    segments = [
+                        turn["text"].strip()
+                        for turn in script_data["dialogue"]
+                        if turn.get("text", "").strip()
+                    ]
                 else:
                     logger.info("The script is not properly formatted.")
                     segments = _chunk_text(request.input)
@@ -230,15 +235,15 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 )
                 # Adding trailing dots creates a natural decay/silence
                 wavs, sr = _generate_audio_segment(
-                    segment, 
-                    speaker, 
-                    DEFAULT_LANGUAGE, 
-                    instruct=DEFAULT_INSTRUCTIONS
+                    segment, speaker, DEFAULT_LANGUAGE, instruct=DEFAULT_INSTRUCTIONS
                 )
-                
-                # Add a synthetic pause before appending the next segment 
+
+                # Add a synthetic pause before appending the next segment
                 if len(all_audio_data) > 0:
-                    silence = np.zeros(int(actual_sr * PAUSE_BETWEEN_SEGMENTS_SECONDS), dtype=np.float32)
+                    silence = np.zeros(
+                        int(actual_sr * PAUSE_BETWEEN_SEGMENTS_SECONDS),
+                        dtype=np.float32,
+                    )
                     all_audio_data.append(silence)
 
                 if wavs:
@@ -262,8 +267,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
             content = buffer.read()
 
             logger.info(
-                "Total generation completed in %.2fs | segments=%d | "
-                "audio_bytes=%d",
+                "Total generation completed in %.2fs | segments=%d | " "audio_bytes=%d",
                 time.time() - total_start,
                 len(segments),
                 len(content),
