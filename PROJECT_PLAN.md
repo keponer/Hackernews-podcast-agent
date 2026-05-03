@@ -48,8 +48,8 @@ flowchart LR
 |------|-------------|
 | 2.1  | Summarize each source article into key points |
 | 2.2  | Summarize and distill the most insightful comments per story |
-| 2.3  | Generate a **per-story podcast script** (conversational dialog, ~5-10 min each) |
-| 2.4  | Generate a **weekly roundup podcast script** (overview of all 10 stories, ~15-20 min) |
+| 2.3  | Generate a **per-story podcast script** (conversational dialog, 5–10 min / 750–1400 words each) |
+| 2.4  | Generate a **weekly roundup podcast script** (overview of all 10 stories, 20–25 min / 2800–3500 words) |
 
 ### Stage 3 — Audio Generation (TTS LLM)
 

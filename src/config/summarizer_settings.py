@@ -25,7 +25,7 @@ class SummarizerSettings(BaseSettings):
     # At ~1.3 tokens/word, 2048 tokens covers ~1500 words, well above the
     # largest expected summary (200 words narrative + 5 insights + 3 perspectives
     # + structured JSON overhead). 1024 was too tight for comments structured output.
-    SUMMARY_MAX_TOKENS: int = 16384
+    SUMMARY_MAX_TOKENS: int = 4096
 
     # Input token cap — prevents exceeding the LLM context window.
     # Typically 8k for local models like Qwen 2.5. 6000 is a safe ceiling.
@@ -36,14 +36,14 @@ class SummarizerSettings(BaseSettings):
     SUMMARY_REDUCTION_STRATEGY: str = "truncate"
 
     # Article summary dimensions
-    SUMMARY_ARTICLE_MIN_WORDS: int = 500
-    SUMMARY_ARTICLE_MAX_WORDS: int = 800
+    SUMMARY_ARTICLE_MIN_WORDS: int = 300
+    SUMMARY_ARTICLE_MAX_WORDS: int = 500
     SUMMARY_ARTICLE_MIN_KEY_POINTS: int = 3
     SUMMARY_ARTICLE_MAX_KEY_POINTS: int = 5
 
     # Comments summary dimensions
-    SUMMARY_COMMENTS_MIN_WORDS: int = 300
-    SUMMARY_COMMENTS_MAX_WORDS: int = 500
+    SUMMARY_COMMENTS_MIN_WORDS: int = 200
+    SUMMARY_COMMENTS_MAX_WORDS: int = 350
     SUMMARY_COMMENTS_MIN_INSIGHTS: int = 3
     SUMMARY_COMMENTS_MAX_INSIGHTS: int = 5
     SUMMARY_COMMENTS_MIN_PERSPECTIVES: int = 2

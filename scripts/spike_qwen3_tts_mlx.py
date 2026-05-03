@@ -32,7 +32,13 @@ DEFAULT_PORT = 8000
 DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "en"
-DEFAULT_INSTRUCTIONS = "Clear, standard speech"
+DEFAULT_INSTRUCTIONS = (
+    "Deliver this as a knowledgeable tech enthusiast. Speak with a "
+    "professional yet conversational tone, ensuring high clarity and sharp "
+    "articulation of technical terms. Maintain a steady, forward-moving pace "
+    "with natural pauses for emphasis. Avoid dramatic emotional shifts; keep "
+    "the energy focused, intelligent, and authoritative."
+)
 DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
@@ -214,10 +220,9 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     for turn in script_data["dialogue"]:
                         text = turn.get("text", "").strip()
                         if text:
-                            segments.append({
-                                "text": text,
-                                "instruct": turn.get("instruct") or DEFAULT_INSTRUCTIONS
-                            })
+                            segments.append(
+                                {"text": text, "instruct": DEFAULT_INSTRUCTIONS}
+                            )
                 else:
                     logger.info("The script is not properly formatted.")
                     segments = [
@@ -241,7 +246,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
             for i, segment_data in enumerate(segments):
                 segment_text = segment_data["text"]
                 segment_instruct = segment_data["instruct"]
-                
+
                 seg_start = time.time()
                 logger.info(
                     f"  -> Generating segment {i+1}/{len(segments)} "
