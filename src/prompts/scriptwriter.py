@@ -81,9 +81,6 @@ def get_story_script_prompt(
           {max_words} words. 
         - No Meta-Talk: Do not include "Scene descriptions" or "Intro music"
           cues. Only output the spoken dialogue.
-        - TTS Instructions: Populate the `instruct` field for each turn with detailed
-          voice directions (e.g., "Speak in an incredulous tone, but with a 
-          hint of panic beginning to creep into your voice.").
         - Engagement: If the script is long, use "verbal speed bumps" like
           "Stick with me here" or "Now, this next part is wild" to
           maintain attention.
