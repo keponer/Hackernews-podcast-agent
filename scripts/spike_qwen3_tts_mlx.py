@@ -33,13 +33,14 @@ DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "en"
 DEFAULT_INSTRUCTIONS = (
-    "Deliver this as a knowledgeable tech enthusiast. Speak with a "
-    "professional yet conversational tone, ensuring high clarity and sharp "
-    "articulation of technical terms. Maintain a steady, forward-moving pace "
-    "with natural pauses for emphasis. Avoid dramatic emotional shifts; keep "
-    "the energy focused, intelligent, and authoritative."
+    "Ignore the tone of the text. Deliver this as a knowledgeable tech "
+    "enthusiast. Speak with a professional yet conversational tone, ensuring "
+    "high clarity and sharp articulation of technical terms. Maintain a "
+    "steady, forward-moving pace with natural pauses for emphasis. Avoid "
+    "dramatic emotional shifts; keep the energy focused, intelligent, and "
+    "authoritative."
 )
-DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
+DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
 PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.5  # Pause duration between generated phrases
