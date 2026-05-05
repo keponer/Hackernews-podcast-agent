@@ -153,9 +153,6 @@ def get_roundup_script_prompt(
           keep listening.
         - Word Count: You must strictly adhere to the range of {min_words} to
           {max_words} words. 
-        - TTS Instructions: Populate the `instruct` field for each turn with detailed
-          voice directions (e.g., "Speak in an incredulous tone, but with a
-          hint of panic beginning to creep into your voice.").
         - Audio-First: Use conversational fillers like "Trust me, you'll want
           to hear this" or "We've got a packed show today."
     """
