@@ -159,6 +159,55 @@ def run_server(host: str, port: int, model_path: str) -> None:
 
         return wavs, sr
 
+    def _generate_audio_segment_with_retry(
+        segment: str,
+        speaker: str,
+        language: str,
+        instruct: str,
+        segment_index: int,
+        temperature: float = DEFAULT_TEMPERATURE,
+        top_p: float = DEFAULT_TOP_P,
+    ) -> tuple[list[np.ndarray], int, float, float]:
+        """Generates audio for a segment with retry logic based on speed."""
+        best_wavs = []
+        best_sr = sample_rate
+        best_speed = -1.0
+        best_duration = 0.0
+        attempts = 3
+        
+        for attempt in range(attempts):
+            wavs, sr = _generate_audio_segment(
+                segment,
+                speaker,
+                language,
+                instruct=instruct,
+                temperature=temperature,
+                top_p=top_p
+            )
+            
+            if wavs:
+                duration = sum(len(w) for w in wavs) / sr if sr > 0 else 0
+                speed = len(segment) / duration if duration > 0 else 0
+                
+                logger.info(f"     Attempt {attempt+1}: Duration={duration:.2f}s, Speed={speed:.2f} chars/s")
+                
+                if speed > best_speed:
+                    best_speed = speed
+                    best_wavs = wavs
+                    best_sr = sr
+                    best_duration = duration
+                    
+                if speed >= 12.5:
+                    break
+        
+        if best_speed < 12.5 and best_speed >= 0:
+            logger.warning(
+                f"     Segment {segment_index+1} failed to reach speed 12.5 after {attempts} attempts. "
+                f"Using best speed: {best_speed:.2f} chars/s"
+            )
+            
+        return best_wavs, best_sr, best_speed, best_duration
+
     # Standard OpenAI TTS Request Schema
     class OpenAITTSRequest(BaseModel):
         model: str = Field(default="tts-1")
@@ -255,8 +304,8 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     f"Segment: {segment_text} | Instruct: {segment_instruct}"
                 )
                 # Adding trailing dots creates a natural decay/silence
-                wavs, sr = _generate_audio_segment(
-                    segment_text, speaker, DEFAULT_LANGUAGE, instruct=segment_instruct
+                wavs, sr, speed, seg_duration = _generate_audio_segment_with_retry(
+                    segment_text, speaker, DEFAULT_LANGUAGE, instruct=segment_instruct, segment_index=i
                 )
 
                 # Add a synthetic pause before appending the next segment
@@ -271,9 +320,13 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     all_audio_data.extend(wavs)
                 actual_sr = sr
                 logger.info(
-                    "     Segment %d completed in %.2fs",
+                    "     Segment %d completed in %.2fs | audio_len=%.2fs | words=%d | chars=%d | speed=%.2f chars/s",
                     i + 1,
                     time.time() - seg_start,
+                    seg_duration,
+                    len(segment_text.split()),
+                    len(segment_text),
+                    speed,
                 )
 
             if all_audio_data:
