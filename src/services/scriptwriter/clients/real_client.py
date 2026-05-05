@@ -34,6 +34,9 @@ class ScriptWriterRealClient(ScriptWriterClient):
     ) -> PodcastScript:
         """Generate a story script using the local LLM.
 
+        This method will retry generation up to 3 times if the resulting script
+        does not meet the minimum word count configured in settings.
+
         Args:
             story_id: The HN story ID.
             article_summary: The ArticleSummary object.
@@ -43,6 +46,8 @@ class ScriptWriterRealClient(ScriptWriterClient):
             PodcastScript containing conversational dialogue.
 
         Raises:
+            ValueError: If the script fails to meet the minimum word count after
+                3 attempts.
             Exception: If the LLM call fails or returns malformed output.
         """
         logger.info("Generating story script for story %d", story_id)
@@ -57,26 +62,58 @@ class ScriptWriterRealClient(ScriptWriterClient):
         )
         structured_llm = llm.with_structured_output(PodcastScript)
 
-        try:
-            result = structured_llm.invoke(prompt)
-            logger.info(
-                "Story script result for %d: %s",
-                story_id,
-                result.model_dump_json(),  # type: ignore[union-attr]
-            )
-        except Exception:
-            logger.error(
-                "Failed to generate script for story %d", story_id, exc_info=True
-            )
-            raise
+        import typing
 
-        logger.info("Story script generation complete for story %d", story_id)
-        return result  # type: ignore[return-value]
+        for attempt in range(3):
+            try:
+                raw_result = structured_llm.invoke(prompt)
+
+                if not raw_result:
+                    raise ValueError("LLM returned None or empty result")
+
+                result = typing.cast(PodcastScript, raw_result)
+
+                total_words = sum(len(turn.text.split()) for turn in result.dialogue)
+                if total_words >= scriptwriter_settings.STORY_SCRIPT_MIN_WORDS:
+                    logger.info(
+                        "Story script result for %d: %s",
+                        story_id,
+                        result.model_dump_json(),
+                    )
+                    logger.info(
+                        "Story script generation complete for story %d", story_id
+                    )
+                    return result
+                logger.warning(
+                    "Attempt %d: Generated script for story %d is too short "
+                    "(%d words). Retrying...",
+                    attempt + 1,
+                    story_id,
+                    total_words,
+                )
+            except Exception as e:
+                logger.warning(
+                    "Attempt %d: Failed to generate script for story %d: %s",
+                    attempt + 1,
+                    story_id,
+                    e,
+                    exc_info=True,
+                )
+
+        logger.error(
+            "Failed to generate script for story %d after 3 attempts", story_id
+        )
+        raise ValueError(
+            f"Failed to generate valid script for story {story_id} after 3 attempts"
+        )
 
     def generate_roundup_script(
         self, story_scripts: list[PodcastScript]
     ) -> RoundupScript:
         """Generate a weekly roundup script using the local LLM.
+
+        This method will retry generation up to 3 times if the resulting script
+        does not meet the minimum word count configured in settings.
 
         Args:
             story_scripts: The list of completed single-story scripts.
@@ -85,6 +122,8 @@ class ScriptWriterRealClient(ScriptWriterClient):
             RoundupScript containing the aggregated, fast-paced recap.
 
         Raises:
+            ValueError: If the script fails to meet the minimum word count after
+                3 attempts.
             Exception: If the LLM call fails or returns malformed output.
         """
         logger.info(
@@ -99,15 +138,38 @@ class ScriptWriterRealClient(ScriptWriterClient):
         )
         structured_llm = llm.with_structured_output(RoundupScript)
 
-        try:
-            result = structured_llm.invoke(prompt)
-            logger.info(
-                "Roundup script result: %s",
-                result.model_dump_json(),  # type: ignore[union-attr]
-            )
-        except Exception:
-            logger.error("Failed to generate weekly roundup script", exc_info=True)
-            raise
+        import typing
 
-        logger.info("Weekly roundup script generation complete")
-        return result  # type: ignore[return-value]
+        for attempt in range(3):
+            try:
+                raw_result = structured_llm.invoke(prompt)
+
+                if not raw_result:
+                    raise ValueError("LLM returned None or empty result")
+
+                result = typing.cast(RoundupScript, raw_result)
+
+                total_words = sum(len(turn.text.split()) for turn in result.dialogue)
+                if total_words >= scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS:
+                    logger.info(
+                        "Roundup script result: %s",
+                        result.model_dump_json(),
+                    )
+                    logger.info("Weekly roundup script generation complete")
+                    return result
+                logger.warning(
+                    "Attempt %d: Generated roundup script is too short "
+                    "(%d words). Retrying...",
+                    attempt + 1,
+                    total_words,
+                )
+            except Exception as e:
+                logger.warning(
+                    "Attempt %d: Failed to generate weekly roundup script: %s",
+                    attempt + 1,
+                    e,
+                    exc_info=True,
+                )
+
+        logger.error("Failed to generate weekly roundup script after 3 attempts")
+        raise ValueError("Failed to generate valid roundup script after 3 attempts")
