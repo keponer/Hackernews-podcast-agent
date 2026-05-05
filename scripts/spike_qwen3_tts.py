@@ -36,7 +36,6 @@ DEFAULT_PORT = 8000
 DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "English"
-DEFAULT_INSTRUCTIONS = "Clear, standard speech"
 DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.1  # Prevents stuttering/looping
@@ -145,7 +144,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
         segment: str,
         speaker: str,
         language: str,
-        instruct: str,
         temperature: float = DEFAULT_TEMPERATURE,
         top_p: float = DEFAULT_TOP_P,
     ) -> tuple[list[np.ndarray], int]:
@@ -155,7 +153,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
             segment: The text string to synthesize.
             speaker: Built-in speaker name (e.g. "Ryan", "Aiden").
             language: Target language (e.g. "English", "Chinese").
-            instruct: Optional instruction for style control (e.g. "Speak happily").
 
         Returns:
             Tuple of (list of numpy wav arrays, sample_rate).
@@ -165,7 +162,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
             "language": language,
             "speaker": speaker,
             "max_new_tokens": MAX_NEW_TOKENS,
-            "instruct": instruct,
             "temperature": temperature,
             "top_p": top_p,
             # Crucial for hallucinations
@@ -254,7 +250,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
                         segment + " . .",
                         speaker,
                         DEFAULT_LANGUAGE,
-                        instruct=DEFAULT_INSTRUCTIONS,
                     )
                     # wavs is a list; take the first (single inference)
                     if wavs:

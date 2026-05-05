@@ -32,14 +32,7 @@ DEFAULT_PORT = 8000
 DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "en"
-DEFAULT_INSTRUCTIONS = (
-    "Ignore the tone of the text. Deliver this as a knowledgeable tech "
-    "enthusiast. Speak with a professional yet conversational tone, ensuring "
-    "high clarity and sharp articulation of technical terms. Maintain a "
-    "steady, forward-moving pace with natural pauses for emphasis. Avoid "
-    "dramatic emotional shifts; keep the energy focused, intelligent, and "
-    "authoritative."
-)
+
 DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
@@ -119,7 +112,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
         segment: str,
         speaker: str,
         language: str,
-        instruct: str,
         temperature: float = DEFAULT_TEMPERATURE,
         top_p: float = DEFAULT_TOP_P,
     ) -> tuple[list[np.ndarray], int]:
@@ -129,7 +121,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
             segment: The text string to synthesize.
             speaker: Built-in speaker name (e.g. "Ryan", "Aiden").
             language: Target language (e.g. "English", "Chinese").
-            instruct: Optional instruction for style control (e.g. "Speak happily").
 
         Returns:
             Tuple of (list of numpy wav arrays, sample_rate).
@@ -139,7 +130,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
             "lang_code": language,
             "voice": speaker,
             "max_tokens": MAX_NEW_TOKENS,
-            "instruct": instruct,
             "temperature": temperature,
             "top_p": top_p,
             "repetition_penalty": DEFAULT_REPETITION_PENALTY,
@@ -163,7 +153,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
         segment: str,
         speaker: str,
         language: str,
-        instruct: str,
         segment_index: int,
         temperature: float = DEFAULT_TEMPERATURE,
         top_p: float = DEFAULT_TOP_P,
@@ -174,38 +163,36 @@ def run_server(host: str, port: int, model_path: str) -> None:
         best_speed = -1.0
         best_duration = 0.0
         attempts = 3
-        
+
         for attempt in range(attempts):
             wavs, sr = _generate_audio_segment(
-                segment,
-                speaker,
-                language,
-                instruct=instruct,
-                temperature=temperature,
-                top_p=top_p
+                segment, speaker, language, temperature=temperature, top_p=top_p
             )
-            
+
             if wavs:
                 duration = sum(len(w) for w in wavs) / sr if sr > 0 else 0
                 speed = len(segment) / duration if duration > 0 else 0
-                
-                logger.info(f"     Attempt {attempt+1}: Duration={duration:.2f}s, Speed={speed:.2f} chars/s")
-                
+
+                logger.info(
+                    f"     Attempt {attempt+1}: Duration={duration:.2f}s, "
+                    f"Speed={speed:.2f} chars/s"
+                )
+
                 if speed > best_speed:
                     best_speed = speed
                     best_wavs = wavs
                     best_sr = sr
                     best_duration = duration
-                    
+
                 if speed >= 12.5:
                     break
-        
+
         if best_speed < 12.5 and best_speed >= 0:
             logger.warning(
-                f"     Segment {segment_index+1} failed to reach speed 12.5 after {attempts} attempts. "
-                f"Using best speed: {best_speed:.2f} chars/s"
+                f"     Segment {segment_index+1} failed to reach speed 12.5 "
+                f"after {attempts} attempts. Using best speed: {best_speed:.2f} chars/s"
             )
-            
+
         return best_wavs, best_sr, best_speed, best_duration
 
     # Standard OpenAI TTS Request Schema
@@ -262,28 +249,17 @@ def run_server(host: str, port: int, model_path: str) -> None:
             try:
                 script_data = json.loads(request.input)
                 if isinstance(script_data, dict) and "dialogue" in script_data:
-                    logger.info(
-                        "The script is properly formatted, "
-                        "extracting text and instructions."
-                    )
+                    logger.info("Extracting text from properly formatted script.")
                     segments = []
                     for turn in script_data["dialogue"]:
                         text = turn.get("text", "").strip()
                         if text:
-                            segments.append(
-                                {"text": text, "instruct": DEFAULT_INSTRUCTIONS}
-                            )
+                            segments.append({"text": text})
                 else:
                     logger.info("The script is not properly formatted.")
-                    segments = [
-                        {"text": seg, "instruct": DEFAULT_INSTRUCTIONS}
-                        for seg in _chunk_text(request.input)
-                    ]
+                    segments = [{"text": seg} for seg in _chunk_text(request.input)]
             except (json.JSONDecodeError, TypeError):
-                segments = [
-                    {"text": seg, "instruct": DEFAULT_INSTRUCTIONS}
-                    for seg in _chunk_text(request.input)
-                ]
+                segments = [{"text": seg} for seg in _chunk_text(request.input)]
 
             all_audio_data: list[np.ndarray] = []
             actual_sr = sample_rate
@@ -295,17 +271,15 @@ def run_server(host: str, port: int, model_path: str) -> None:
 
             for i, segment_data in enumerate(segments):
                 segment_text = segment_data["text"]
-                segment_instruct = segment_data["instruct"]
 
                 seg_start = time.time()
                 logger.info(
                     f"  -> Generating segment {i+1}/{len(segments)} "
-                    f"({len(segment_text)} chars)..."
-                    f"Segment: {segment_text} | Instruct: {segment_instruct}"
+                    f"({len(segment_text)} chars)... Segment: {segment_text}"
                 )
                 # Adding trailing dots creates a natural decay/silence
                 wavs, sr, speed, seg_duration = _generate_audio_segment_with_retry(
-                    segment_text, speaker, DEFAULT_LANGUAGE, instruct=segment_instruct, segment_index=i
+                    segment_text, speaker, DEFAULT_LANGUAGE, segment_index=i
                 )
 
                 # Add a synthetic pause before appending the next segment
@@ -320,7 +294,8 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     all_audio_data.extend(wavs)
                 actual_sr = sr
                 logger.info(
-                    "     Segment %d completed in %.2fs | audio_len=%.2fs | words=%d | chars=%d | speed=%.2f chars/s",
+                    "     Segment %d completed in %.2fs | audio_len=%.2fs | "
+                    "words=%d | chars=%d | speed=%.2f chars/s",
                     i + 1,
                     time.time() - seg_start,
                     seg_duration,
