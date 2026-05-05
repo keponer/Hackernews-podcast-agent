@@ -10,6 +10,7 @@ from src.prompts.summarizer import (
     get_article_summary_prompt,
     get_comments_summary_prompt,
 )
+from src.services.scriptwriter.text_processor import TextPreProcessor
 from src.services.summarizer.clients.client import SummarizerClient
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
 from src.services.summarizer.strategies.factory import get_reduction_strategy
@@ -29,6 +30,10 @@ class SummarizerRealClient(SummarizerClient):
     def summarize_article(self, title: str, text: str) -> ArticleSummary:
         """Summarize an article using the local LLM.
 
+        The input text is pre-processed (e.g., URLs removed) and then
+        reduced according to the configured reduction strategy before
+        being passed to the LLM.
+
         Args:
             title: The article title.
             text: The full article text.
@@ -41,11 +46,14 @@ class SummarizerRealClient(SummarizerClient):
         """
         logger.info("Summarizing article: '%s'", title)
 
+        # Pre-process text (e.g. remove URLs)
+        processed_text = TextPreProcessor.process(text)
+
         strategy = get_reduction_strategy(
             summarizer_settings.SUMMARY_REDUCTION_STRATEGY
         )
         safe_text = strategy.reduce(
-            text, max_tokens=summarizer_settings.SUMMARY_MAX_INPUT_TOKENS
+            processed_text, max_tokens=summarizer_settings.SUMMARY_MAX_INPUT_TOKENS
         )
 
         prompt = get_article_summary_prompt(summarizer_settings, title, safe_text)
