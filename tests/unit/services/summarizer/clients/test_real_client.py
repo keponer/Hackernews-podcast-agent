@@ -132,3 +132,31 @@ class TestSummarizerRealClientComments:
 
         mock_get_strategy.assert_called_once()
         mock_strategy.reduce.assert_called_once_with("Very long text", max_tokens=16384)
+
+    @patch("src.services.summarizer.clients.real_client.get_reduction_strategy")
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_removes_urls(
+        self,
+        mock_get_llm: MagicMock,
+        mock_get_strategy: MagicMock,
+        client: SummarizerRealClient,
+        mock_article_summary: ArticleSummary,
+    ) -> None:
+        mock_strategy = MagicMock()
+        mock_strategy.reduce.return_value = "Processed"
+        mock_get_strategy.return_value = mock_strategy
+
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.return_value = mock_article_summary
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        text_with_urls = "Read [this](https://link.com) and visit http://site.com."
+        client.summarize_article(title="Test", text=text_with_urls)
+
+        # Should have removed URLs before reduction
+        # "[this](https://link.com)" -> "this"
+        # "http://site.com" -> ""
+        expected_text = "Read this and visit ."
+        mock_strategy.reduce.assert_called_once_with(expected_text, max_tokens=16384)
