@@ -32,6 +32,14 @@ DEFAULT_PORT = 8000
 DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "en"
+DEFAULT_INSTRUCTIONS = (
+    "Ignore the tone of the text. Deliver this as a knowledgeable tech "
+    "enthusiast. Speak with a professional yet conversational tone, ensuring "
+    "high clarity and sharp articulation of technical terms. Maintain a "
+    "steady, forward-moving pace with natural pauses for emphasis. Avoid "
+    "dramatic emotional shifts; keep the energy focused, intelligent, and "
+    "authoritative."
+)
 
 DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
@@ -130,6 +138,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
             "lang_code": language,
             "voice": speaker,
             "max_tokens": MAX_NEW_TOKENS,
+            "instruct": DEFAULT_INSTRUCTIONS,
             "temperature": temperature,
             "top_p": top_p,
             "repetition_penalty": DEFAULT_REPETITION_PENALTY,

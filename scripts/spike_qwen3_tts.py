@@ -36,6 +36,7 @@ DEFAULT_PORT = 8000
 DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "English"
+DEFAULT_INSTRUCTIONS = "Clear, standard speech"
 DEFAULT_TEMPERATURE = 0.6  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.1  # Prevents stuttering/looping
@@ -162,6 +163,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
             "language": language,
             "speaker": speaker,
             "max_new_tokens": MAX_NEW_TOKENS,
+            "instruct": DEFAULT_INSTRUCTIONS,
             "temperature": temperature,
             "top_p": top_p,
             # Crucial for hallucinations
