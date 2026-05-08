@@ -113,7 +113,8 @@ class ScriptWriterRealClient(ScriptWriterClient):
         """Generate a weekly roundup script using the local LLM.
 
         This method will retry generation up to 3 times if the resulting script
-        does not meet the minimum word count configured in settings.
+        does not meet the minimum word count or exceeds the maximum turn count
+        (+5 buffer) configured in settings.
 
         Args:
             story_scripts: The list of completed single-story scripts.
@@ -122,7 +123,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
             RoundupScript containing the aggregated, fast-paced recap.
 
         Raises:
-            ValueError: If the script fails to meet the minimum word count after
+            ValueError: If the script fails to meet validation constraints after
                 3 attempts.
             Exception: If the LLM call fails or returns malformed output.
         """
@@ -150,18 +151,29 @@ class ScriptWriterRealClient(ScriptWriterClient):
                 result = typing.cast(RoundupScript, raw_result)
 
                 total_words = sum(len(turn.text.split()) for turn in result.dialogue)
-                if total_words >= scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS:
+                total_turns = len(result.dialogue)
+                max_turns_allowed = scriptwriter_settings.ROUNDUP_SCRIPT_MAX_TURNS + 5
+
+                if (
+                    total_words >= scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS
+                    and total_turns <= max_turns_allowed
+                ):
                     logger.info(
                         "Roundup script result: %s",
                         result.model_dump_json(),
                     )
                     logger.info("Weekly roundup script generation complete")
                     return result
+
                 logger.warning(
-                    "Attempt %d: Generated roundup script is too short "
-                    "(%d words). Retrying...",
+                    "Attempt %d: Generated roundup script validation failed "
+                    "(%d words, %d turns). Limits: (min %d words, max %d turns). "
+                    "Retrying...",
                     attempt + 1,
                     total_words,
+                    total_turns,
+                    scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS,
+                    max_turns_allowed,
                 )
             except Exception as e:
                 logger.warning(
