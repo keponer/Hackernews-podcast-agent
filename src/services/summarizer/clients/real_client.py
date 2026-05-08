@@ -60,7 +60,7 @@ class SummarizerRealClient(SummarizerClient):
         logger.info("Article summary prompt: %s", prompt)
 
         llm = get_local_llm(
-            temperature=0.3, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
+            temperature=0.7, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
         )
         structured_llm = llm.with_structured_output(ArticleSummary)
 
@@ -102,7 +102,7 @@ class SummarizerRealClient(SummarizerClient):
         logger.info("Comments summary prompt (story id %d): %s", story_id, prompt)
 
         llm = get_local_llm(
-            temperature=0.3, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
+            temperature=0.7, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
         )
         structured_llm = llm.with_structured_output(CommentsSummary)
 
