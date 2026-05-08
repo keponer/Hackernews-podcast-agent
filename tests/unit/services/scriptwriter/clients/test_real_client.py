@@ -172,3 +172,33 @@ def test_generate_roundup_script_failure_after_3_tries() -> None:
             client.generate_roundup_script([])
 
         assert mock_structured_llm.invoke.call_count == 3
+
+
+def test_generate_roundup_script_fails_if_too_many_turns() -> None:
+    """Test generating a roundup script fails if it has too many turns."""
+    client = ScriptWriterRealClient()
+
+    with patch(
+        "src.services.scriptwriter.clients.real_client.get_local_llm"
+    ) as mock_get_llm:
+        mock_llm = MagicMock()
+        mock_structured_llm = MagicMock()
+        mock_get_llm.return_value = mock_llm
+        mock_llm.with_structured_output.return_value = mock_structured_llm
+
+        min_words = scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS
+        max_turns_allowed = scriptwriter_settings.ROUNDUP_SCRIPT_MAX_TURNS + 5
+
+        # Enough words, but too many turns
+        long_turns_script = RoundupScript(
+            dialogue=[DialogueTurn(speaker="Host", text="word " * min_words)]
+            * (max_turns_allowed + 1)
+        )
+        mock_structured_llm.invoke.return_value = long_turns_script
+
+        with pytest.raises(
+            ValueError, match="Failed to generate valid roundup script after 3 attempts"
+        ):
+            client.generate_roundup_script([])
+
+        assert mock_structured_llm.invoke.call_count == 3
