@@ -45,6 +45,10 @@ def test_get_roundup_script_prompt() -> None:
         ROUNDUP_SCRIPT_MAX_TURNS=25,
         ROUNDUP_SCRIPT_MIN_WORDS=1000,
         ROUNDUP_SCRIPT_MAX_WORDS=2000,
+        ROUNDUP_SCRIPT_OPENER_WORDS=200,
+        ROUNDUP_SCRIPT_STORY_PREVIEW_MIN_WORDS=280,
+        ROUNDUP_SCRIPT_STORY_PREVIEW_MAX_WORDS=320,
+        ROUNDUP_SCRIPT_FINAL_HOOK_WORDS=100,
     )
 
     story_scripts = [
@@ -63,8 +67,8 @@ def test_get_roundup_script_prompt() -> None:
     prompt = get_roundup_script_prompt(settings, story_scripts)
 
     # Check that settings constraints are in the prompt
-    assert "Between 10 and 25 turns" in prompt
-    assert "roughly 1000 to 2000 words" in prompt
+    assert "Exactly 10 to 25 paragraphs" in prompt
+    assert "Strictly between 1000 and 2000 words" in prompt
 
     # Check that input data is in the prompt
     assert "Story A" in prompt
