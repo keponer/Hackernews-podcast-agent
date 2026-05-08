@@ -6,6 +6,8 @@ variables without any code changes.
 See src/config/scriptwriter_settings.py for the available knobs.
 """
 
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import json
@@ -48,7 +50,7 @@ def get_story_script_prompt(
     
         ### PERSONA
         - Host Name: Speaker 1
-        - Tone: Conversational, insightful, and slightly witty. 
+        - Tone: Conversational, insightful, and slightly witty. Maintain a consistent, active energy level.
         - Style: Use "audio-first" language. This means shorter sentences,
           rhetorical questions, and "signposting" (e.g., "Here is why this
           matters," or "But let’s look at the flip side"). Avoid sounding like
@@ -81,6 +83,9 @@ def get_story_script_prompt(
           {max_words} words. 
         - No Meta-Talk: Do not include "Scene descriptions" or "Intro music"
           cues. Only output the spoken dialogue.
+        - TTS Consistency: Never use words that trigger a soft, dreamy, or slower
+          voice (e.g., "imagine", "picture this", "whisper", "dream"). Use direct,
+          active language instead (e.g., "consider this", "listen to this").
         - Engagement: If the script is long, use "verbal speed bumps" like
           "Stick with me here" or "Now, this next part is wild" to
           maintain attention.
@@ -108,59 +113,55 @@ def get_roundup_script_prompt(
     Returns:
         A formatted prompt string ready to pass to the LLM.
     """
-    min_words = settings.ROUNDUP_SCRIPT_MIN_WORDS
-    max_words = settings.ROUNDUP_SCRIPT_MAX_WORDS
 
     scripts_json = json.dumps(
         [script.model_dump() for script in story_scripts], indent=2
     )
+    story_count = len(story_scripts)
 
     podcast_intro_prompt_template = """
-        ### ROLE
-        You are a Podcast Intro Specialist. Your task is to take several
-        provided story scripts and create a high-energy, "taster" introduction
-        for the episode. This intro should act as a "Look What's Coming Up"
-        segment to hook the listener.
+    ### ROLE
+    You are a Podcast Preview Specialist. Your task is to create a "Mega-Teaser" episode that previews {story_count} upcoming stories. This is a standalone "Look What's Coming Up" segment designed to help listeners decide which stories to skip to.
     
-        ### PERSONA
-        - Host Name: Speaker 1
-        - Tone: High-energy, welcoming, and intriguing. 
-        - Goal: "Sell" the episode. Make the listener excited to stay tuned for
-          the main topics.
+    ### PERSONA
+    - Host: Speaker 1
+    - Tone: High-energy, cinematic, and captivating. Maintain a consistent, driving energy throughout.
+    - Strategy: Sell the "vibe" and the "stakes" of each story without dropping your cadence. 
     
-        ### INPUT DATA
-        1. Collection of Story Scripts: {stories_scripts}
-        2. Length Constraints: roughly {min_words} to {max_words} words.
-        3. Turn Constraints: Between {min_turns} and {max_turns} turns.
+    ### INPUT DATA
+    1. {stories_scripts} (Contains {story_count} distinct stories).
     
-        ### SCRIPT STRUCTURE
-        1. THE OVERVIEW: Start with a big-picture statement about today's theme
-           (e.g., "Today we're diving into everything from [Topic A] to [Topic B]").
-        2. THE TEASERS: Briefly summarize each story provided in the input. 
-            - Give each story 1-3 punchy sentences.
-            - Highlight the most surprising or controversial element of each.
-            - Use transitions like "And if that's not enough, we're also
-              looking at..." or "Later on, things get weird when we talk
-              about..."
-        3. THE MAIN EVENT TEASE: End by mentioning that after these stories, we
-           will be diving into the "Main Topic" of the day.
-        4. THE HOOK: A final sentence that ensures the listener doesn't
-           drop off.
+    ### SCRIPT ARCHITECTURE
+    To hit the required length, you must follow this exact distribution:
+    1. **The Show Opener ({opener_words} words):** Set the stage for the theme of the day.
+    2. **The {story_count} Story Previews ({story_preview_min_words}-{story_preview_max_words} words EACH):** For each story, you must:
+        - Spend 1 paragraph setting the scene/atmosphere.
+        - Spend 1 paragraph introducing the main conflict/character.
+        - Spend 1 paragraph posing the "unanswered questions" to hook the listener.
+    3. **The Final Hook ({hook_words} words):** A high-energy sign-off.
     
-        ### STRICT RULES
-        - Formatting: Every single line must begin with "Speaker 1:".
-        - No Spoilers: Give the "What," but tease the "How" or "Why" so they
-          keep listening.
-        - Word Count: You must strictly adhere to the range of {min_words} to
-          {max_words} words. 
-        - Audio-First: Use conversational fillers like "Trust me, you'll want
-          to hear this" or "We've got a packed show today."
+    ### STRICT CONSTRAINTS
+    - **Total Word Count:** Strictly between {min_words} and {max_words} words. (Expand on the 'mystery' and 'what's at stake' to reach this).
+    - **Turn Count:** Exactly {min_turns} to {max_turns} paragraphs.
+    - **Formatting:** Every single paragraph MUST start with "Speaker 1:".
+    - **No Spoilers:** You are a hype-man. Mention the tragedy, the discovery, or the conflict, but NEVER reveal the resolution or the ending.
+    
+    ### INSTRUCTIONS FOR CONTENT
+    - Use "Audio-First" language: "Consider this...", "Listen to this...", "You’re not going to believe what happens next in our third story..."
+    - TTS Consistency: Never use words that trigger a soft, dreamy, or slower voice (e.g., "imagine", "picture this", "whisper", "dream"). Use direct, active language to maintain pacing.
+    - Transitions: Use smooth transitions between stories (e.g., "But if you think that’s wild, wait until you hear Story #4...").
+    - Detail: Since you have a large word budget, describe the settings and the emotional stakes in vivid detail.
     """
 
     return podcast_intro_prompt_template.format(
+        story_count=story_count,
         stories_scripts=scripts_json,
-        min_words=min_words,
-        max_words=max_words,
+        opener_words=settings.ROUNDUP_SCRIPT_OPENER_WORDS,
+        story_preview_min_words=settings.ROUNDUP_SCRIPT_STORY_PREVIEW_MIN_WORDS,
+        story_preview_max_words=settings.ROUNDUP_SCRIPT_STORY_PREVIEW_MAX_WORDS,
+        hook_words=settings.ROUNDUP_SCRIPT_FINAL_HOOK_WORDS,
+        min_words=settings.ROUNDUP_SCRIPT_MIN_WORDS,
+        max_words=settings.ROUNDUP_SCRIPT_MAX_WORDS,
         min_turns=settings.ROUNDUP_SCRIPT_MIN_TURNS,
         max_turns=settings.ROUNDUP_SCRIPT_MAX_TURNS,
     )
