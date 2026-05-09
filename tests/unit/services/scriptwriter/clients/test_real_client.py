@@ -149,8 +149,8 @@ def test_generate_roundup_script_success_first_try() -> None:
         assert mock_structured_llm.invoke.call_count == 1
 
 
-def test_generate_roundup_script_failure_after_3_tries() -> None:
-    """Test generating a roundup script fails with ValueError after 3 short scripts."""
+def test_generate_roundup_script_fallback_after_3_tries() -> None:
+    """Test generating a roundup script returns the best attempt after 3 failures."""
     client = ScriptWriterRealClient()
 
     with patch(
@@ -166,16 +166,16 @@ def test_generate_roundup_script_failure_after_3_tries() -> None:
         )
         mock_structured_llm.invoke.return_value = short_script
 
-        with pytest.raises(
-            ValueError, match="Failed to generate valid roundup script after 3 attempts"
-        ):
-            client.generate_roundup_script([])
-
+        # Should not raise ValueError anymore, but return the short script
+        result = client.generate_roundup_script([])
+        assert result == short_script
         assert mock_structured_llm.invoke.call_count == 3
 
 
-def test_generate_roundup_script_fails_if_too_many_turns() -> None:
-    """Test generating a roundup script fails if it has too many turns."""
+def test_generate_roundup_script_fallback_if_too_many_turns() -> None:
+    """Test generating a roundup script returns the best attempt even
+    if too many turns.
+    """
     client = ScriptWriterRealClient()
 
     with patch(
@@ -196,8 +196,63 @@ def test_generate_roundup_script_fails_if_too_many_turns() -> None:
         )
         mock_structured_llm.invoke.return_value = long_turns_script
 
+        # Should return the script instead of raising ValueError
+        result = client.generate_roundup_script([])
+        assert result == long_turns_script
+        assert mock_structured_llm.invoke.call_count == 3
+
+
+def test_generate_roundup_script_fallback_closest_to_limit() -> None:
+    """Test that fallback logic selects the script closest to MAX_WORDS * 1.1."""
+    client = ScriptWriterRealClient()
+
+    with patch(
+        "src.services.scriptwriter.clients.real_client.get_local_llm"
+    ) as mock_get_llm:
+        mock_llm = MagicMock()
+        mock_structured_llm = MagicMock()
+        mock_get_llm.return_value = mock_llm
+        mock_llm.with_structured_output.return_value = mock_structured_llm
+
+        max_words = scriptwriter_settings.ROUNDUP_SCRIPT_MAX_WORDS
+        max_limit = int(max_words * 1.1)
+
+        # 1. Way too short
+        script1 = RoundupScript(dialogue=[DialogueTurn(speaker="H", text="short")])
+        # 2. Too long
+        script2 = RoundupScript(
+            dialogue=[DialogueTurn(speaker="H", text="word " * (max_limit + 100))]
+        )
+        # 3. Slightly long (closest to limit)
+        script3 = RoundupScript(
+            dialogue=[DialogueTurn(speaker="H", text="word " * (max_limit + 10))]
+        )
+
+        mock_structured_llm.invoke.side_effect = [script1, script2, script3]
+
+        result = client.generate_roundup_script([])
+        assert result == script3
+
+
+def test_generate_roundup_script_fails_if_no_scripts_generated() -> None:
+    """Test that ValueError is raised if all attempts fail to return
+    any script object.
+    """
+    client = ScriptWriterRealClient()
+
+    with patch(
+        "src.services.scriptwriter.clients.real_client.get_local_llm"
+    ) as mock_get_llm:
+        mock_llm = MagicMock()
+        mock_structured_llm = MagicMock()
+        mock_get_llm.return_value = mock_llm
+        mock_llm.with_structured_output.return_value = mock_structured_llm
+
+        # All attempts raise exceptions
+        mock_structured_llm.invoke.side_effect = RuntimeError("LLM error")
+
         with pytest.raises(
-            ValueError, match="Failed to generate valid roundup script after 3 attempts"
+            ValueError, match="Failed to generate any valid roundup script"
         ):
             client.generate_roundup_script([])
 

@@ -64,6 +64,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
         import typing
 
+        max_turns_allowed = scriptwriter_settings.STORY_SCRIPT_MAX_TURNS + 5
         for attempt in range(3):
             try:
                 raw_result = structured_llm.invoke(prompt)
@@ -74,7 +75,10 @@ class ScriptWriterRealClient(ScriptWriterClient):
                 result = typing.cast(PodcastScript, raw_result)
 
                 total_words = sum(len(turn.text.split()) for turn in result.dialogue)
-                if total_words >= scriptwriter_settings.STORY_SCRIPT_MIN_WORDS:
+                if (
+                    total_words >= scriptwriter_settings.STORY_SCRIPT_MIN_WORDS
+                    and len(result.dialogue) <= max_turns_allowed
+                ):
                     logger.info(
                         "Story script result for %d: %s",
                         story_id,
@@ -141,6 +145,12 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
         import typing
 
+        attempts: list[tuple[RoundupScript, int]] = []
+
+        min_words = scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS
+        max_words_limit = int(scriptwriter_settings.ROUNDUP_SCRIPT_MAX_WORDS * 1.1)
+        max_turns_allowed = scriptwriter_settings.ROUNDUP_SCRIPT_MAX_TURNS + 5
+
         for attempt in range(3):
             try:
                 raw_result = structured_llm.invoke(prompt)
@@ -152,10 +162,10 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
                 total_words = sum(len(turn.text.split()) for turn in result.dialogue)
                 total_turns = len(result.dialogue)
-                max_turns_allowed = scriptwriter_settings.ROUNDUP_SCRIPT_MAX_TURNS + 5
+                attempts.append((result, total_words))
 
                 if (
-                    total_words >= scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS
+                    min_words <= total_words <= max_words_limit
                     and total_turns <= max_turns_allowed
                 ):
                     logger.info(
@@ -167,12 +177,13 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
                 logger.warning(
                     "Attempt %d: Generated roundup script validation failed "
-                    "(%d words, %d turns). Limits: (min %d words, max %d turns). "
+                    "(%d words, %d turns). Ideal range: (%d-%d words, max %d turns). "
                     "Retrying...",
                     attempt + 1,
                     total_words,
                     total_turns,
-                    scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS,
+                    min_words,
+                    max_words_limit,
                     max_turns_allowed,
                 )
             except Exception as e:
@@ -183,5 +194,19 @@ class ScriptWriterRealClient(ScriptWriterClient):
                     exc_info=True,
                 )
 
-        logger.error("Failed to generate weekly roundup script after 3 attempts")
-        raise ValueError("Failed to generate valid roundup script after 3 attempts")
+        if not attempts:
+            raise ValueError(
+                "Failed to generate any valid roundup script after 3 attempts"
+            )
+
+        # Fallback: return the one closest to the max words limit
+        best_script, best_words = min(
+            attempts, key=lambda x: abs(x[1] - max_words_limit)
+        )
+        logger.warning(
+            "None of the %d attempts were within the ideal range. "
+            "Returning the script closest to the max word limit (%d words).",
+            len(attempts),
+            best_words,
+        )
+        return best_script
