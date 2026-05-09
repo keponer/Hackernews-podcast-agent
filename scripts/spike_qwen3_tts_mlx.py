@@ -41,10 +41,10 @@ DEFAULT_INSTRUCTIONS = (
     "authoritative."
 )
 
-DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"
+DEFAULT_TEMPERATURE = 0.5  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
-PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.5  # Pause duration between generated phrases
+PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.6  # Pause duration between generated phrases
 
 
 # Speakers natively supported by the CustomVoice model
@@ -193,10 +193,10 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     best_sr = sr
                     best_duration = duration
 
-                if speed >= 12.5:
+                if speed >= 13.0:
                     break
 
-        if best_speed < 12.5 and best_speed >= 0:
+        if best_speed < 13.0 and best_speed >= 0:
             logger.warning(
                 f"     Segment {segment_index+1} failed to reach speed 12.5 "
                 f"after {attempts} attempts. Using best speed: {best_speed:.2f} chars/s"
@@ -286,6 +286,8 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     f"  -> Generating segment {i+1}/{len(segments)} "
                     f"({len(segment_text)} chars)... Segment: {segment_text}"
                 )
+
+                mx.random.seed(42)
                 # Adding trailing dots creates a natural decay/silence
                 wavs, sr, speed, seg_duration = _generate_audio_segment_with_retry(
                     segment_text, speaker, DEFAULT_LANGUAGE, segment_index=i

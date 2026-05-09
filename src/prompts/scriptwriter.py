@@ -141,7 +141,7 @@ def get_roundup_script_prompt(
     3. **The Final Hook ({hook_words} words):** A high-energy sign-off.
     
     ### STRICT CONSTRAINTS
-    - **Total Word Count:** Strictly between {min_words} and {max_words} words. (Expand on the 'mystery' and 'what's at stake' to reach this).
+    - **Total Word Count:** Strictly between {min_words} and {max_words} words.
     - **Turn Count:** Exactly {min_turns} to {max_turns} paragraphs.
     - **Formatting:** Every single paragraph MUST start with "Speaker 1:".
     - **No Spoilers:** You are a hype-man. Mention the tragedy, the discovery, or the conflict, but NEVER reveal the resolution or the ending.
