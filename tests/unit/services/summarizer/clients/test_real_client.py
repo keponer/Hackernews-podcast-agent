@@ -98,6 +98,45 @@ class TestSummarizerRealClientArticle:
         assert result == mock_article_summary
         assert mock_structured.invoke.call_count == 3
 
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_retries_on_none_result(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_article_summary: ArticleSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        # None once, then success
+        mock_structured.invoke.side_effect = [None, mock_article_summary]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_article(title="Test", text="X")
+
+        assert result == mock_article_summary
+        assert mock_structured.invoke.call_count == 2
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_retries_on_empty_fields(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_article_summary: ArticleSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        # Invalid (empty hook) once, then success
+        invalid_summary = mock_article_summary.model_copy(update={"hook": ""})
+        mock_structured.invoke.side_effect = [invalid_summary, mock_article_summary]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_article(title="Test", text="X")
+
+        assert result == mock_article_summary
+        assert mock_structured.invoke.call_count == 2
+
 
 class TestSummarizerRealClientComments:
     @patch("src.services.summarizer.clients.real_client.get_local_llm")
@@ -153,6 +192,45 @@ class TestSummarizerRealClientComments:
             RuntimeError("Transient"),
             mock_comments_summary,
         ]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_comments(story_id=1, comments_text="x")
+
+        assert result == mock_comments_summary
+        assert mock_structured.invoke.call_count == 2
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_comments_retries_on_none_result(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_comments_summary: CommentsSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        # None once, then success
+        mock_structured.invoke.side_effect = [None, mock_comments_summary]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_comments(story_id=1, comments_text="x")
+
+        assert result == mock_comments_summary
+        assert mock_structured.invoke.call_count == 2
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_comments_retries_on_empty_fields(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_comments_summary: CommentsSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        # Invalid (empty summary) once, then success
+        invalid_summary = mock_comments_summary.model_copy(update={"summary": ""})
+        mock_structured.invoke.side_effect = [invalid_summary, mock_comments_summary]
         mock_llm.with_structured_output.return_value = mock_structured
         mock_get_llm.return_value = mock_llm
 
