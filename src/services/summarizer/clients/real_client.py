@@ -64,15 +64,23 @@ class SummarizerRealClient(SummarizerClient):
         )
         structured_llm = llm.with_structured_output(ArticleSummary)
 
-        try:
-            result = structured_llm.invoke(prompt)
-            logger.info("Article summary result: %s", result.model_dump_json())  # type: ignore[union-attr]
-        except Exception:
-            logger.error("Failed to summarize article '%s'", title, exc_info=True)
-            raise
+        for attempt in range(3):
+            try:
+                result = structured_llm.invoke(prompt)
+                logger.info("Article summary result: %s", result.model_dump_json())  # type: ignore[union-attr]
+                logger.info("Article summary complete: '%s'", title)
+                return result  # type: ignore[return-value]
+            except Exception as e:
+                logger.warning(
+                    "Attempt %d: Failed to summarize article '%s': %s",
+                    attempt + 1,
+                    title,
+                    e,
+                    exc_info=True,
+                )
 
-        logger.info("Article summary complete: '%s'", title)
-        return result  # type: ignore[return-value]
+        logger.error("Failed to summarize article '%s' after 3 attempts", title)
+        raise RuntimeError(f"Failed to summarize article '{title}' after 3 attempts")
 
     def summarize_comments(self, story_id: int, comments_text: str) -> CommentsSummary:
         """Distill insights from a story's comment thread using the local LLM.
@@ -106,18 +114,28 @@ class SummarizerRealClient(SummarizerClient):
         )
         structured_llm = llm.with_structured_output(CommentsSummary)
 
-        try:
-            result = structured_llm.invoke(prompt)
-            logger.info(
-                "Comments summary result (story id %d): %s",
-                story_id,
-                result.model_dump_json(),  # type: ignore[union-attr]
-            )
-        except Exception:
-            logger.error(
-                "Failed to summarize comments for story %d", story_id, exc_info=True
-            )
-            raise
+        for attempt in range(3):
+            try:
+                result = structured_llm.invoke(prompt)
+                logger.info(
+                    "Comments summary result (story id %d): %s",
+                    story_id,
+                    result.model_dump_json(),  # type: ignore[union-attr]
+                )
+                logger.info("Comments summary complete for story %d", story_id)
+                return result  # type: ignore[return-value]
+            except Exception as e:
+                logger.warning(
+                    "Attempt %d: Failed to summarize comments for story %d: %s",
+                    attempt + 1,
+                    story_id,
+                    e,
+                    exc_info=True,
+                )
 
-        logger.info("Comments summary complete for story %d", story_id)
-        return result  # type: ignore[return-value]
+        logger.error(
+            "Failed to summarize comments for story %d after 3 attempts", story_id
+        )
+        raise RuntimeError(
+            f"Failed to summarize comments for story {story_id} after 3 attempts"
+        )
