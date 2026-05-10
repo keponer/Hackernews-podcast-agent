@@ -68,6 +68,7 @@ _SKIP_REASON = (
 
 
 @pytest.mark.integration
+@pytest.mark.skipif(not _RUN_LLM_TESTS, reason=_SKIP_REASON)
 def test_generate_story_script_real_llm() -> None:
     """generate_story_script calls real LLM and returns a valid PodcastScript."""
     result = generate_story_script(
@@ -90,6 +91,7 @@ def test_generate_story_script_real_llm() -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.skipif(not _RUN_LLM_TESTS, reason=_SKIP_REASON)
 def test_generate_roundup_script_real_llm() -> None:
     """generate_roundup_script calls real LLM and returns a valid RoundupScript."""
     result = generate_roundup_script(story_scripts=SAMPLE_STORY_SCRIPTS)

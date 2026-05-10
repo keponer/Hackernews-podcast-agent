@@ -1,16 +1,19 @@
-"""Integration tests for the TTS service.
-
-Requires the local VibeVoice server to be running:
-    python scripts/spike_vibevoice.py serve
-"""
-
+import os
 import pytest
 
 from src.services.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
 from src.services.tts.service import generate_roundup_audio, generate_story_audio
 
 
+_RUN_TTS_TESTS = os.getenv("RUN_LLM_INTEGRATION_TESTS", "false").lower() == "true"
+_SKIP_REASON = (
+    "Real TTS integration tests are disabled. "
+    "Set RUN_LLM_INTEGRATION_TESTS=true to enable them."
+)
+
+
 @pytest.mark.integration
+@pytest.mark.skipif(not _RUN_TTS_TESTS, reason=_SKIP_REASON)
 def test_generate_story_audio_integration() -> None:
     """Test generating audio for a story using the real local TTS server."""
     script = PodcastScript(
@@ -37,6 +40,7 @@ def test_generate_story_audio_integration() -> None:
 
 
 @pytest.mark.integration
+@pytest.mark.skipif(not _RUN_TTS_TESTS, reason=_SKIP_REASON)
 def test_generate_roundup_audio_integration() -> None:
     """Test generating audio for a roundup using the real local TTS server."""
     script = RoundupScript(

@@ -91,6 +91,10 @@ def test_generate_podcasts_success(
 def test_generate_podcasts_no_scripts_fails(
     mocker: Mock, mock_story_content: StoryContent
 ) -> None:
+    # Ensure summarization is also mocked to avoid real LLM calls
+    mocker.patch("src.pipeline.podcast_step.summarize_article")
+    mocker.patch("src.pipeline.podcast_step.summarize_comments")
+
     # If LLM crashes entirely on generation, it should skip it.
     mocker.patch("src.pipeline.podcast_step.generate_story_script").side_effect = (
         Exception("LLM Error")
