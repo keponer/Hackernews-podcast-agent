@@ -57,6 +57,7 @@ asyncio_mode = "auto"
 markers = [
     "integration: marks tests as integration tests that require external services",
     "e2e: marks tests as end-to-end",
+    "functional: marks tests as functional tests that use real fixtures",
     "slow: marks tests as slow",
 ]
 filterwarnings = [

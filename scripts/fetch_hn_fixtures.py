@@ -4,24 +4,25 @@ This script uses the existing project services (HackerNews, Scraper) to
 retrieve real data and format it into markdown files for functional testing.
 """
 
-import os
-import sys
 import re
-from typing import List
+import sys
+from pathlib import Path
 
 # Add the project root to sys.path so we can import src
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+project_root = Path(__file__).parent.parent.resolve()
+sys.path.append(str(project_root))
 
-from src.services.hackernews import fetch_top_stories, fetch_comments
-from src.services.hackernews.models import Comment, Story
-from src.services.scraper import scrape_article
-from src.utils.logger import get_logger
+from src.services.hackernews import fetch_comments, fetch_top_stories  # noqa: E402
+from src.services.hackernews.models import Comment  # noqa: E402
+from src.services.scraper import scrape_article  # noqa: E402
+from src.utils.logger import get_logger  # noqa: E402
 
 logger = get_logger(__name__)
 
-FIXTURE_DIR = "tests/resources/hn_fixtures"
+FIXTURE_DIR = Path("tests/resources/hn_fixtures")
 
-def _format_comments_text(comments: List[Comment]) -> str:
+
+def _format_comments_text(comments: list[Comment]) -> str:
     """Recursively formats a list of comments into a single text block."""
     text_blocks = []
 
@@ -33,8 +34,8 @@ def _format_comments_text(comments: List[Comment]) -> str:
             text = node.text
             text = text.replace("<p>", "\n\n").replace("</p>", "")
             text = text.replace("<i>", "*").replace("</i>", "*")
-            text = re.sub(r'<a href="(.*?)".*?>(.*?)</a>', r'[\2](\1)', text)
-            
+            text = re.sub(r'<a href="(.*?)".*?>(.*?)</a>', r"[\2](\1)", text)
+
             text_blocks.append(f"{indent}[{author}]: {text}")
         for child in node.children:
             _recurse(child, depth + 1)
@@ -44,10 +45,11 @@ def _format_comments_text(comments: List[Comment]) -> str:
 
     return "\n".join(text_blocks)
 
-def main():
+
+def main() -> None:
     """Main execution block."""
-    os.makedirs(FIXTURE_DIR, exist_ok=True)
-    
+    FIXTURE_DIR.mkdir(parents=True, exist_ok=True)
+
     logger.info("Fetching top 10 stories...")
     try:
         stories = fetch_top_stories(count=10)
@@ -58,10 +60,10 @@ def main():
     for i, story in enumerate(stories, 1):
         slug = re.sub(r"[^a-z0-9]+", "-", story.title.lower()).strip("-")[:50]
         filename = f"story_{i:03d}_{slug}.md"
-        filepath = os.path.join(FIXTURE_DIR, filename)
-        
+        filepath = FIXTURE_DIR / filename
+
         logger.info("Processing [%d/%d]: %s", i, len(stories), story.title)
-        
+
         # 1. Scrape Article
         article_text = "No article content available."
         if story.url:
@@ -98,10 +100,11 @@ author: {story.author or "N/A"}
 
 {comments_text}
 """
-        with open(filepath, "w", encoding="utf-8") as f:
+        with filepath.open("w", encoding="utf-8") as f:
             f.write(md_content)
-        
+
         logger.info("Saved fixture: %s", filepath)
+
 
 if __name__ == "__main__":
     main()
