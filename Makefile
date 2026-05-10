@@ -10,6 +10,7 @@ help:
 	@echo "  make test         - Run all tests"
 	@echo "  make test-unit    - Run unit tests only"
 	@echo "  make test-integration - Run integration tests"
+	@echo "  make test-functional - Run functional tests"
 	@echo "  make test-e2e     - Run end-to-end tests"
 	@echo "  make test-verbose - Run all tests with verbose output"
 	@echo "  make check        - Run all quality checks (lint + format-check + type-check)"
@@ -35,13 +36,16 @@ type-check:
 	mypy .
 
 test:
-	pytest -s --log-cli-level=INFO -m "not e2e"
+	pytest -s --log-cli-level=INFO -m "not e2e and not functional"
 
 test-unit:
 	pytest -s --log-cli-level=INFO tests/unit
 
 test-integration:
 	pytest -s --log-cli-level=INFO tests/integration -v
+
+test-functional:
+	pytest -s --log-cli-level=INFO tests/functional -v
 
 test-e2e:
 	pytest -s --log-cli-level=INFO tests/e2e -v -m e2e
