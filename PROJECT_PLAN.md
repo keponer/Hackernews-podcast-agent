@@ -153,6 +153,7 @@ flowchart LR
 - [x] Integration tests for the services
 - [x] Functional tests for summarizer with real HN fixtures
 - [x] Functional tests for scriptwriter with summary fixtures
+- [x] Functional tests for TTS service with script fixtures
 
 ### Phase 5 — Runner & Delivery
 
