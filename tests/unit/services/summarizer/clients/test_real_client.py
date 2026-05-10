@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from src.config.summarizer_settings import summarizer_settings
 from src.services.summarizer.clients.real_client import SummarizerRealClient
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
 
@@ -52,7 +53,9 @@ class TestSummarizerRealClientArticle:
 
         assert isinstance(result, ArticleSummary)
         assert result.title == "Test Article"
-        mock_get_llm.assert_called_once_with(temperature=0.7, max_tokens=4096)
+        mock_get_llm.assert_called_once_with(
+            temperature=0.7, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
+        )
         mock_llm.with_structured_output.assert_called_once_with(ArticleSummary)
         mock_structured.invoke.assert_called_once()
 
@@ -68,8 +71,32 @@ class TestSummarizerRealClientArticle:
         mock_llm.with_structured_output.return_value = mock_structured
         mock_get_llm.return_value = mock_llm
 
-        with pytest.raises(RuntimeError, match="LLM unavailable"):
+        with pytest.raises(RuntimeError, match="after 3 attempts"):
             client.summarize_article(title="T", text="X")
+        assert mock_structured.invoke.call_count == 3
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_retries_and_succeeds(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_article_summary: ArticleSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        # Fail twice, succeed on 3rd attempt
+        mock_structured.invoke.side_effect = [
+            RuntimeError("Fail 1"),
+            RuntimeError("Fail 2"),
+            mock_article_summary,
+        ]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_article(title="Test", text="X")
+
+        assert result == mock_article_summary
+        assert mock_structured.invoke.call_count == 3
 
 
 class TestSummarizerRealClientComments:
@@ -90,7 +117,9 @@ class TestSummarizerRealClientComments:
 
         assert isinstance(result, CommentsSummary)
         assert result.story_id == 42
-        mock_get_llm.assert_called_once_with(temperature=0.7, max_tokens=4096)
+        mock_get_llm.assert_called_once_with(
+            temperature=0.7, max_tokens=summarizer_settings.SUMMARY_MAX_TOKENS
+        )
         mock_llm.with_structured_output.assert_called_once_with(CommentsSummary)
         mock_structured.invoke.assert_called_once()
 
@@ -106,8 +135,31 @@ class TestSummarizerRealClientComments:
         mock_llm.with_structured_output.return_value = mock_structured
         mock_get_llm.return_value = mock_llm
 
-        with pytest.raises(RuntimeError, match="LLM unavailable"):
+        with pytest.raises(RuntimeError, match="after 3 attempts"):
             client.summarize_comments(story_id=1, comments_text="x")
+        assert mock_structured.invoke.call_count == 3
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_comments_retries_and_succeeds(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_comments_summary: CommentsSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        # Fail once, succeed on 2nd attempt
+        mock_structured.invoke.side_effect = [
+            RuntimeError("Transient"),
+            mock_comments_summary,
+        ]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        result = client.summarize_comments(story_id=1, comments_text="x")
+
+        assert result == mock_comments_summary
+        assert mock_structured.invoke.call_count == 2
 
     @patch("src.services.summarizer.clients.real_client.get_reduction_strategy")
     @patch("src.services.summarizer.clients.real_client.get_local_llm")
@@ -131,7 +183,9 @@ class TestSummarizerRealClientComments:
         client.summarize_article(title="Test", text="Very long text")
 
         mock_get_strategy.assert_called_once()
-        mock_strategy.reduce.assert_called_once_with("Very long text", max_tokens=16384)
+        mock_strategy.reduce.assert_called_once_with(
+            "Very long text", max_tokens=summarizer_settings.SUMMARY_MAX_INPUT_TOKENS
+        )
 
     @patch("src.services.summarizer.clients.real_client.get_reduction_strategy")
     @patch("src.services.summarizer.clients.real_client.get_local_llm")
@@ -159,4 +213,6 @@ class TestSummarizerRealClientComments:
         # "[this](https://link.com)" -> "this"
         # "http://site.com" -> ""
         expected_text = "Read this and visit ."
-        mock_strategy.reduce.assert_called_once_with(expected_text, max_tokens=16384)
+        mock_strategy.reduce.assert_called_once_with(
+            expected_text, max_tokens=summarizer_settings.SUMMARY_MAX_INPUT_TOKENS
+        )
