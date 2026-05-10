@@ -190,6 +190,10 @@ flowchart LR
   - [x] Create logic to save audio in `podcast_(week)_(year)_(iteration)` folders
   - [x] Update pipeline orchestrator
   - [x] Verified via integration tests
+- [x] **Add Retry Logic to Summarizer Service**
+  - [x] Implement 3-attempt retry loop in `SummarizerRealClient`
+  - [x] Update unit tests to verify retry behavior and settings-based tokens
+  - [x] Verified via `make check`
 
 ---
 
