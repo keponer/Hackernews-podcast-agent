@@ -1,4 +1,4 @@
-"""Utility script to generate and save summarizer outputs as fixtures for scriptwriter testing.
+"""Utility script to generate and save summarizer outputs for scriptwriter testing.
 
 This script loads the 10 HN fixtures, runs the real summarizer service,
 and saves the ArticleSummary and CommentsSummary objects as JSON files.
@@ -6,7 +6,6 @@ Requires a running local LLM.
 """
 
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -15,7 +14,10 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent.resolve()
 sys.path.append(str(project_root))
 
-from src.services.summarizer.service import summarize_article, summarize_comments  # noqa: E402
+from src.services.summarizer.service import (  # noqa: E402
+    summarize_article,
+    summarize_comments,
+)
 from src.utils.logger import get_logger  # noqa: E402
 
 logger = get_logger(__name__)
@@ -71,8 +73,8 @@ def main() -> None:
         if article_text and article_text != "No article content available.":
             try:
                 logger.info("Summarizing article for story %d", story_id)
-                summary_obj = summarize_article(title=title, text=article_text)
-                article_summary = summary_obj.model_dump()
+                art_summary_obj = summarize_article(title=title, text=article_text)
+                article_summary = art_summary_obj.model_dump()
             except Exception as e:
                 logger.error("Failed to summarize article %d: %s", story_id, e)
 
@@ -81,10 +83,10 @@ def main() -> None:
         if comments_text and comments_text != "No comments available.":
             try:
                 logger.info("Summarizing comments for story %d", story_id)
-                summary_obj = summarize_comments(
+                com_summary_obj = summarize_comments(
                     story_id=story_id, comments_text=comments_text
                 )
-                comments_summary = summary_obj.model_dump()
+                comments_summary = com_summary_obj.model_dump()
             except Exception as e:
                 logger.error("Failed to summarize comments %d: %s", story_id, e)
 
