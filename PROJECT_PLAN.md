@@ -151,6 +151,7 @@ flowchart LR
 - [x] Audio generation step (`src/pipeline/audio_step.py`)
 - [x] Pipeline orchestrator (`src/pipeline/orchestrator.py`)
 - [x] Integration tests for the services
+- [x] Functional tests for summarizer with real HN fixtures
 
 ### Phase 5 — Runner & Delivery
 
