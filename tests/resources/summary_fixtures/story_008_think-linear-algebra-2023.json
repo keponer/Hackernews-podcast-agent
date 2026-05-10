@@ -1,0 +1,21 @@
+{
+  "story_id": 48082396,
+  "title": "Think Linear Algebra (2023)",
+  "article_summary": {
+    "title": "Think Linear Algebra (2023)",
+    "hook": "Linear algebra is frequently taught as an abstract exercise in matrix manipulation, yet it serves as the foundational language for modern technology. Allen B. Downey\u2019s 2023 book, *Think Linear Algebra*, challenges traditional pedagogical methods by proposing a code-first, case-based approach that prioritizes intuition and application over formalism. The core argument is that learners grasp linear algebra more effectively when they interact with its concepts through Python simulations rather than static equations.",
+    "key_points": [
+      "The book utilizes Jupyter notebooks and libraries including NumPy, SciPy, SymPy, and NetworkX to create interactive learning environments.",
+      "Chapter 1 applies matrix multiplication and eigenvectors to model museum traffic and implement the PageRank algorithm for web page quality.",
+      "Chapter 2 uses GPS tracking data to demonstrate vector addition, subtraction, and the numerical differentiation of velocity and acceleration.",
+      "Chapter 4 explores orthogonality and dot products through the physics of elastic collisions between billiard balls.",
+      "Chapter 5 implements affine transforms (scale, rotate, shear, translate) to recreate the classic video game *Asteroids* in 2D graphics.",
+      "Chapter 7 employs LU decomposition to analyze electrical circuits, demonstrating practical engineering applications.",
+      "Chapter 8 investigates chemical stoichiometry to introduce rank and null space concepts through systems with multiple valid solutions.",
+      "Chapter 9 models structural trusses using block matrices to compute internal stresses under tension and compression.",
+      "Chapter 10 performs least squares regression using QR decomposition to analyze political ideology trends against age, time, and birth year."
+    ],
+    "summary": "The central thesis of *Think Linear Algebra* is that mathematical theory should emerge from practical problem-solving, not precede it. By starting with meaningful applications, the text builds theoretical understanding only when necessary, allowing readers to develop a computational mindset. This method reveals linear algebra as a general-purpose tool for thinking, bridging the gap between abstract notation and working code.\", "
+  },
+  "comments_summary": null
+}
