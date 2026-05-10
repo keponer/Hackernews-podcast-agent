@@ -152,6 +152,7 @@ flowchart LR
 - [x] Pipeline orchestrator (`src/pipeline/orchestrator.py`)
 - [x] Integration tests for the services
 - [x] Functional tests for summarizer with real HN fixtures
+- [x] Functional tests for scriptwriter with summary fixtures
 
 ### Phase 5 — Runner & Delivery
 
