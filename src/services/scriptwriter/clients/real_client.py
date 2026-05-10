@@ -15,6 +15,7 @@ from src.services.scriptwriter.models import PodcastScript, RoundupScript
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
 from src.utils.llm import get_local_llm
 from src.utils.logger import get_logger
+import typing
 
 logger = get_logger(__name__)
 
@@ -62,8 +63,6 @@ class ScriptWriterRealClient(ScriptWriterClient):
         )
         structured_llm = llm.with_structured_output(PodcastScript)
 
-        import typing
-
         max_turns_allowed = scriptwriter_settings.STORY_SCRIPT_MAX_TURNS + 5
         for attempt in range(3):
             try:
@@ -75,9 +74,15 @@ class ScriptWriterRealClient(ScriptWriterClient):
                 result = typing.cast(PodcastScript, raw_result)
 
                 total_words = sum(len(turn.text.split()) for turn in result.dialogue)
+                
+                # Check for empty fields/turns
+                has_empty_turns = any(not turn.speaker or not turn.text for turn in result.dialogue)
+                
                 if (
                     total_words >= scriptwriter_settings.STORY_SCRIPT_MIN_WORDS
                     and len(result.dialogue) <= max_turns_allowed
+                    and result.title
+                    and not has_empty_turns
                 ):
                     logger.info(
                         "Story script result for %d: %s",
@@ -143,8 +148,6 @@ class ScriptWriterRealClient(ScriptWriterClient):
         )
         structured_llm = llm.with_structured_output(RoundupScript)
 
-        import typing
-
         attempts: list[tuple[RoundupScript, int]] = []
 
         min_words = scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS
@@ -162,11 +165,16 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
                 total_words = sum(len(turn.text.split()) for turn in result.dialogue)
                 total_turns = len(result.dialogue)
+                
+                # Check for empty fields/turns
+                has_empty_turns = any(not turn.speaker or not turn.text for turn in result.dialogue)
+                
                 attempts.append((result, total_words))
 
                 if (
                     min_words <= total_words <= max_words_limit
                     and total_turns <= max_turns_allowed
+                    and not has_empty_turns
                 ):
                     logger.info(
                         "Roundup script result: %s",
