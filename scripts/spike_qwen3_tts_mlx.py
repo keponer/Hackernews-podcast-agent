@@ -48,7 +48,7 @@ DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
 PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.6  # Pause duration between generated phrases
 
 GOLD_REFERENCE_PATH = "qwen3_tts_openai_output.wav"
-PITCH_TOLERANCE_HZ = 30.0
+PITCH_TOLERANCE_HZ = 15.0
 
 
 # Speakers natively supported by the CustomVoice model
