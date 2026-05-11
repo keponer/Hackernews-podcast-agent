@@ -235,7 +235,7 @@ def run_server(host: str, port: int, model_path: str, voices_dir_path: str) -> N
                 for i, segment in enumerate(segments):
                     seg_start = time.time()
                     logger.info(
-                        f"  -> Generating segment {i+1}/{len(segments)} "
+                        f"  -> Generating segment {i + 1}/{len(segments)} "
                         f"({len(segment)} chars)..."
                     )
                     audio_data = _generate_audio_segment(segment, voice_path)

@@ -19,8 +19,7 @@ async def main_async() -> int:
         type=int,
         default=settings.TOP_STORIES_COUNT,
         help=(
-            f"Number of top stories to process "
-            f"(default: {settings.TOP_STORIES_COUNT})"
+            f"Number of top stories to process (default: {settings.TOP_STORIES_COUNT})"
         ),
     )
 

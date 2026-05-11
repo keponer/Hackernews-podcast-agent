@@ -243,7 +243,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 for i, segment in enumerate(segments):
                     seg_start = time.time()
                     logger.info(
-                        f"  -> Generating segment {i+1}/{len(segments)} "
+                        f"  -> Generating segment {i + 1}/{len(segments)} "
                         f"({len(segment)} chars)..."
                         f"Segment: {segment}"
                     )

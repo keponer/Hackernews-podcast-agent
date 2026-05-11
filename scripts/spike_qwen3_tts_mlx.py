@@ -22,6 +22,7 @@ Usage:
 import logging
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 # ── Constants ──────────────────────────────────────────────────────────
@@ -41,10 +42,13 @@ DEFAULT_INSTRUCTIONS = (
     "authoritative."
 )
 
-DEFAULT_TEMPERATURE = 0.5  # Lower = more stable, less "creative"
+DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"
 DEFAULT_TOP_P = 0.9
 DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
 PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.6  # Pause duration between generated phrases
+
+GOLD_REFERENCE_PATH = "qwen3_tts_openai_output.wav"
+PITCH_TOLERANCE_HZ = 30.0
 
 
 # Speakers natively supported by the CustomVoice model
@@ -67,6 +71,38 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger("spike_qwen3_tts_mlx")
+
+
+def analyze_pitch(audio_data: Any, sr: int) -> float:
+    """Calculates median F0 of audio using librosa."""
+    try:
+        import librosa
+        import numpy as np
+
+        # Convert to float32 for librosa
+        audio_f32 = np.array(audio_data, dtype=np.float32)
+        # F0 range for human speech roughly 50Hz to 400Hz
+        f0 = librosa.yin(audio_f32, fmin=50, fmax=400, sr=sr)
+        # Remove NaNs
+        f0_valid = f0[~np.isnan(f0)]
+        if len(f0_valid) == 0:
+            return -1.0
+        return float(np.median(f0_valid))
+    except ImportError:
+        logger.warning("librosa not installed. Pitch analysis will be skipped.")
+        return -1.0
+    except Exception as e:
+        logger.warning(f"Pitch analysis failed: {e}")
+        return -1.0
+
+
+def compare_pitch(
+    generated_f0: float, reference_f0: float, tolerance_hz: float
+) -> bool:
+    """Checks if generated pitch is within tolerance of reference pitch."""
+    if generated_f0 < 0 or reference_f0 < 0:
+        return True  # Pass if analysis failed (fallback)
+    return abs(generated_f0 - reference_f0) <= tolerance_hz
 
 
 def run_server(host: str, port: int, model_path: str) -> None:
@@ -99,9 +135,28 @@ def run_server(host: str, port: int, model_path: str) -> None:
     model = load_model(model_path, strict=False)
     sample_rate = model.sample_rate
 
-    logger.info(
-        f"Model loaded in {time.time() - start_load:.2f}s " f"(sr={sample_rate})"
-    )
+    logger.info(f"Model loaded in {time.time() - start_load:.2f}s (sr={sample_rate})")
+
+    gold_f0 = -1.0
+    try:
+        if Path(GOLD_REFERENCE_PATH).exists():
+            logger.info(f"Loading gold reference audio from {GOLD_REFERENCE_PATH}...")
+            import soundfile as sf
+
+            gold_audio, gold_sr = sf.read(GOLD_REFERENCE_PATH)
+            if len(gold_audio.shape) > 1:
+                gold_audio = gold_audio.mean(axis=1)
+            gold_f0 = analyze_pitch(gold_audio, gold_sr)
+            if gold_f0 >= 0:
+                logger.info(f"Gold reference F0: {gold_f0:.2f} Hz")
+            else:
+                logger.warning("Failed to calculate pitch for gold reference.")
+        else:
+            logger.info(
+                f"Gold reference not found at {GOLD_REFERENCE_PATH}. Gating disabled."
+            )
+    except Exception as e:
+        logger.warning(f"Error loading gold reference: {e}")
 
     @app.get("/health")
     async def health_check() -> dict[str, Any]:
@@ -166,11 +221,15 @@ def run_server(host: str, port: int, model_path: str) -> None:
         temperature: float = DEFAULT_TEMPERATURE,
         top_p: float = DEFAULT_TOP_P,
     ) -> tuple[list[np.ndarray], int, float, float]:
-        """Generates audio for a segment with retry logic based on speed."""
+        """Generates audio for a segment with retry logic based on speed and pitch."""
+        import mlx.core as mx
+
+        mx.random.seed(42)
         best_wavs = []
         best_sr = sample_rate
         best_speed = -1.0
         best_duration = 0.0
+        best_pitch_diff = float("inf")
         attempts = 3
 
         for attempt in range(attempts):
@@ -182,24 +241,54 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 duration = sum(len(w) for w in wavs) / sr if sr > 0 else 0
                 speed = len(segment) / duration if duration > 0 else 0
 
+                import numpy as np
+
+                concat_wav = np.concatenate(wavs)
+                current_f0 = analyze_pitch(concat_wav, sr)
+
+                pitch_diff = (
+                    abs(current_f0 - gold_f0)
+                    if (gold_f0 >= 0 and current_f0 >= 0)
+                    else 0.0
+                )
+                pitch_ok = compare_pitch(current_f0, gold_f0, PITCH_TOLERANCE_HZ)
+
+                f0_log = f"F0={current_f0:.2f}Hz" if current_f0 >= 0 else "F0=N/A"
+                if gold_f0 >= 0:
+                    f0_log += f" (diff: {pitch_diff:.2f}Hz)"
+
                 logger.info(
-                    f"     Attempt {attempt+1}: Duration={duration:.2f}s, "
-                    f"Speed={speed:.2f} chars/s"
+                    f"     Attempt {attempt + 1}: Duration={duration:.2f}s, "
+                    f"Speed={speed:.2f} chars/s, {f0_log}"
                 )
 
-                if speed > best_speed:
+                is_better = False
+                if (
+                    len(best_wavs) == 0
+                    or (best_speed < 12.5 and speed < 12.5 and speed > best_speed)
+                    or (speed >= 12.5 and best_speed < 12.5)
+                    or (
+                        speed >= 12.5
+                        and best_speed >= 12.5
+                        and pitch_diff < best_pitch_diff
+                    )
+                ):
+                    is_better = True
+
+                if is_better:
                     best_speed = speed
                     best_wavs = wavs
                     best_sr = sr
                     best_duration = duration
+                    best_pitch_diff = pitch_diff
 
-                if speed >= 13.0:
+                if speed >= 13.0 and pitch_ok:
                     break
 
         if best_speed < 13.0 and best_speed >= 0:
             logger.warning(
-                f"     Segment {segment_index+1} failed to reach speed 12.5 "
-                f"after {attempts} attempts. Using best speed: {best_speed:.2f} chars/s"
+                f"     Segment {segment_index + 1} failed to reach optimal speed/pitch "
+                f"after {attempts} attempts. Using best available."
             )
 
         return best_wavs, best_sr, best_speed, best_duration
@@ -248,11 +337,6 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 }
                 speaker = speaker_map.get(speaker_lower, DEFAULT_SPEAKER)
 
-            # Note: For MLX, we use mx.random.seed if deterministic output is needed
-            import mlx.core as mx
-
-            mx.random.seed(42)
-
             import json
 
             try:
@@ -283,11 +367,10 @@ def run_server(host: str, port: int, model_path: str) -> None:
 
                 seg_start = time.time()
                 logger.info(
-                    f"  -> Generating segment {i+1}/{len(segments)} "
+                    f"  -> Generating segment {i + 1}/{len(segments)} "
                     f"({len(segment_text)} chars)... Segment: {segment_text}"
                 )
 
-                mx.random.seed(42)
                 # Adding trailing dots creates a natural decay/silence
                 wavs, sr, speed, seg_duration = _generate_audio_segment_with_retry(
                     segment_text, speaker, DEFAULT_LANGUAGE, segment_index=i
@@ -327,7 +410,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
             content = buffer.read()
 
             logger.info(
-                "Total generation completed in %.2fs | segments=%d | " "audio_bytes=%d",
+                "Total generation completed in %.2fs | segments=%d | audio_bytes=%d",
                 time.time() - total_start,
                 len(segments),
                 len(content),
@@ -391,6 +474,50 @@ def block_client(base_url: str, voice: str, text: str, output_file: str) -> None
         logger.info("Make sure the server is running.")
 
 
+def analyze_audio(audio_path: str, gold_path: str, tolerance: float) -> None:
+    """Tests the generated audio pitch against the gold reference."""
+    try:
+
+        import soundfile as sf
+
+        if not Path(audio_path).exists():
+            logger.error(f"Audio file not found: {audio_path}")
+            return
+
+        if not Path(gold_path).exists():
+            logger.error(f"Gold reference file not found: {gold_path}")
+            return
+
+        logger.info(f"Analyzing pitch for: {audio_path} against {gold_path}")
+
+        audio, sr = sf.read(audio_path)
+        if len(audio.shape) > 1:
+            audio = audio.mean(axis=1)
+
+        gold, gold_sr = sf.read(gold_path)
+        if len(gold.shape) > 1:
+            gold = gold.mean(axis=1)
+
+        f0 = analyze_pitch(audio, sr)
+        gold_f0 = analyze_pitch(gold, gold_sr)
+
+        if f0 < 0 or gold_f0 < 0:
+            logger.error("Failed to extract pitch from one or both audio files.")
+            return
+
+        logger.info(f"Generated Audio F0: {f0:.2f} Hz")
+        logger.info(f"Gold Reference F0:  {gold_f0:.2f} Hz")
+
+        diff = abs(f0 - gold_f0)
+        passed = compare_pitch(f0, gold_f0, tolerance)
+
+        logger.info(f"Difference:         {diff:.2f} Hz")
+        logger.info(f"Tolerance limit:    {tolerance:.2f} Hz")
+        logger.info(f"Result:             {'✅ PASS' if passed else '❌ FAIL'}")
+    except Exception as e:
+        logger.error(f"Error during analysis: {e}")
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -452,6 +579,29 @@ if __name__ == "__main__":
         help="Output filename (default: qwen3_tts_mlx_openai_output.wav)",
     )
 
+    # Analyze subcommand
+    analyze_parser = subparsers.add_parser(
+        "analyze", help="Analyze and compare pitch between two audio files"
+    )
+    analyze_parser.add_argument(
+        "--audio",
+        type=str,
+        required=True,
+        help="Path to generated audio file to analyze",
+    )
+    analyze_parser.add_argument(
+        "--gold",
+        type=str,
+        default=GOLD_REFERENCE_PATH,
+        help=f"Path to gold reference audio file (default: {GOLD_REFERENCE_PATH})",
+    )
+    analyze_parser.add_argument(
+        "--tolerance",
+        type=float,
+        default=PITCH_TOLERANCE_HZ,
+        help=f"Tolerance in Hz for PASS/FAIL (default: {PITCH_TOLERANCE_HZ})",
+    )
+
     # Help subcommand
     subparsers.add_parser("help", help="Show this help message and exit")
 
@@ -461,12 +611,16 @@ if __name__ == "__main__":
         run_server(args.host, args.port, args.model_path)
     elif args.mode == "call":
         block_client(args.url, args.voice, args.text, args.output)
+    elif args.mode == "analyze":
+        analyze_audio(args.audio, args.gold, args.tolerance)
     elif args.mode == "help":
         parser.print_help()
         print("\n--- 'serve' command arguments ---")
         serve_parser.print_help()
         print("\n--- 'call' command arguments ---")
         call_parser.print_help()
+        print("\n--- 'analyze' command arguments ---")
+        analyze_parser.print_help()
         sys.exit(0)
     else:
         parser.print_help()
@@ -474,4 +628,6 @@ if __name__ == "__main__":
         serve_parser.print_help()
         print("\n--- 'call' command arguments ---")
         call_parser.print_help()
+        print("\n--- 'analyze' command arguments ---")
+        analyze_parser.print_help()
         sys.exit(1)

@@ -207,7 +207,7 @@ flowchart LR
 | 1 | **Local LLM** | **Generic OpenAI Compatible** (e.g. LM Studio, llama.cpp) for summarization and script generation |
 | 2 | **TTS** | Local model — **Qwen3-TTS** (Selected for quality, custom voice support, and MLX optimization) |
 | 3 | **Podcast format** | **Single narrator** initially; extend to 2 hosts later |
-| 4 | **Audio format** | **`.mp3`** (Compressed from `.wav` via `audio_converter` service) |
+| 4 | **Audio format** | **`.wav`** (Local: high quality, saved to disk), **`.mp3`** (Delivery: compressed via `audio_converter` service for Telegram) |
 | 5 | **Scheduling** | **To be spiked** |
 | 6 | **Story filtering** | By **score/ranking**, skip job postings; extensible filter system for future skip rules |
 | 7 | **Orchestration** | **Deterministic Python pipeline**. No autonomous LLM routing or Agentic graphs. |

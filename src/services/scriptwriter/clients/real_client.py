@@ -5,6 +5,8 @@ podcast-ready scripts. Prompt constraints are read from ScriptWriterSettings
 so they can be tuned via environment variables.
 """
 
+import typing
+
 from src.config.scriptwriter_settings import scriptwriter_settings
 from src.prompts.scriptwriter import (
     get_roundup_script_prompt,
@@ -15,7 +17,6 @@ from src.services.scriptwriter.models import PodcastScript, RoundupScript
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
 from src.utils.llm import get_local_llm
 from src.utils.logger import get_logger
-import typing
 
 logger = get_logger(__name__)
 
@@ -74,10 +75,12 @@ class ScriptWriterRealClient(ScriptWriterClient):
                 result = typing.cast(PodcastScript, raw_result)
 
                 total_words = sum(len(turn.text.split()) for turn in result.dialogue)
-                
+
                 # Check for empty fields/turns
-                has_empty_turns = any(not turn.speaker or not turn.text for turn in result.dialogue)
-                
+                has_empty_turns = any(
+                    not turn.speaker or not turn.text for turn in result.dialogue
+                )
+
                 if (
                     total_words >= scriptwriter_settings.STORY_SCRIPT_MIN_WORDS
                     and len(result.dialogue) <= max_turns_allowed
@@ -165,10 +168,12 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
                 total_words = sum(len(turn.text.split()) for turn in result.dialogue)
                 total_turns = len(result.dialogue)
-                
+
                 # Check for empty fields/turns
-                has_empty_turns = any(not turn.speaker or not turn.text for turn in result.dialogue)
-                
+                has_empty_turns = any(
+                    not turn.speaker or not turn.text for turn in result.dialogue
+                )
+
                 attempts.append((result, total_words))
 
                 if (
