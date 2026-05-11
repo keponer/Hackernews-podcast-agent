@@ -55,4 +55,4 @@ async def test_orchestrator_e2e_2_stories() -> None:
     # Validate that the actual files contain some bytes
     for audio_file in audio_files:
         assert len(audio_file.audio_bytes) > 0, "Audio file has no bytes"
-        assert audio_file.filename.endswith(".mp3"), "Audio file must be .mp3"
+        assert audio_file.filename.endswith(".wav"), "Audio file must be .wav"

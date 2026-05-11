@@ -15,7 +15,9 @@ class SummarizerMockClient(SummarizerClient):
     """
 
     def summarize_article(
-        self, title: str, text: str  # noqa: ARG002
+        self,
+        title: str,
+        text: str,  # noqa: ARG002
     ) -> ArticleSummary:
         logger.info("MockClient: returning mock article summary for '%s'", title)
         return ArticleSummary(
@@ -40,7 +42,9 @@ class SummarizerMockClient(SummarizerClient):
         )
 
     def summarize_comments(
-        self, story_id: int, comments_text: str  # noqa: ARG002
+        self,
+        story_id: int,
+        comments_text: str,  # noqa: ARG002
     ) -> CommentsSummary:
         logger.info(
             "MockClient: returning mock comments summary for story %d", story_id

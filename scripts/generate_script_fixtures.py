@@ -38,11 +38,13 @@ def main() -> None:
 
     for summary_file in summary_files:
         logger.info("--- Processing: %s ---", summary_file.name)
-        
+
         # Skip if already exists
         output_path = SCRIPT_FIXTURE_DIR / summary_file.name
         if output_path.exists():
-            logger.info("Script fixture already exists for %s. Skipping.", summary_file.name)
+            logger.info(
+                "Script fixture already exists for %s. Skipping.", summary_file.name
+            )
             continue
 
         with summary_file.open(encoding="utf-8") as f:
@@ -58,7 +60,7 @@ def main() -> None:
 
         # Parse into Pydantic models
         article_summary = ArticleSummary(**art_data)
-        
+
         # Handle optional comments_summary
         comments_summary = None
         if com_data:

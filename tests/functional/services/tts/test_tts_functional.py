@@ -16,7 +16,9 @@ from src.services.tts.models import AudioFile
 from src.services.tts.service import generate_story_audio
 
 # Directory containing our persistent script fixtures
-FIXTURE_DIR = Path(__file__).parent.parent.parent.parent / "resources" / "script_fixtures"
+FIXTURE_DIR = (
+    Path(__file__).parent.parent.parent.parent / "resources" / "script_fixtures"
+)
 
 # Toggle for running expensive/local-service functional tests
 RUN_FUNCTIONAL = os.getenv("RUN_LLM_FUNCTIONAL_TESTS", "false").lower() == "true"
@@ -26,11 +28,13 @@ def get_script_fixtures():
     """Generator for loading script fixtures."""
     if not FIXTURE_DIR.exists():
         return []
-    return sorted(list(FIXTURE_DIR.glob("*.json")))
+    return sorted(FIXTURE_DIR.glob("*.json"))
 
 
 # Directory to save generated audio for manual verification
-AUDIO_RESULT_DIR = Path(__file__).parent.parent.parent.parent / "tests" / "resources" / "audio_results"
+AUDIO_RESULT_DIR = (
+    Path(__file__).parent.parent.parent.parent / "tests" / "resources" / "audio_results"
+)
 
 
 @pytest.mark.functional
@@ -43,30 +47,32 @@ def test_tts_generation_from_fixtures(fixture_path: Path) -> None:
 
     with fixture_path.open(encoding="utf-8") as f:
         data = json.load(f)
-    
+
     script = PodcastScript(**data)
-    
+
     # Act: Generate audio
     # Note: This requires the local TTS server to be running
     audio = generate_story_audio(script)
-    
+
     # Assert
     assert isinstance(audio, AudioFile)
     assert audio.story_id == script.story_id
     assert audio.audio_bytes is not None
-    
+
     # Save the result to disk
     output_filename = fixture_path.with_suffix(".wav").name
     output_path = AUDIO_RESULT_DIR / output_filename
     output_path.write_bytes(audio.audio_bytes)
-    
+
     # Basic WAV validation
     assert audio.audio_bytes.startswith(b"RIFF"), "Missing RIFF header"
     assert b"WAVEfmt" in audio.audio_bytes, "Missing WAVEfmt header"
-    
+
     # Size check: A script should result in at least 50KB of audio
-    assert len(audio.audio_bytes) > 50000, f"Audio for story {script.story_id} is suspiciously small"
-    
+    assert (
+        len(audio.audio_bytes) > 50000
+    ), f"Audio for story {script.story_id} is suspiciously small"
+
     # Filename check
     assert audio.filename.endswith(".wav")
     assert str(script.story_id) in audio.filename

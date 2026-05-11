@@ -1,9 +1,9 @@
 import os
+
 import pytest
 
 from src.services.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
 from src.services.tts.service import generate_roundup_audio, generate_story_audio
-
 
 _RUN_TTS_TESTS = os.getenv("RUN_LLM_INTEGRATION_TESTS", "false").lower() == "true"
 _SKIP_REASON = (

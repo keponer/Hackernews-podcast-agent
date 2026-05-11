@@ -69,10 +69,12 @@ class SummarizerRealClient(SummarizerClient):
                 result = structured_llm.invoke(prompt)
                 if not result:
                     raise ValueError("LLM returned None or empty result")
-                
+
                 # Check for empty required fields (hallucinations)
                 if not result.hook or not result.summary or not result.key_points:
-                    raise ValueError(f"ArticleSummary has empty required fields: {result}")
+                    raise ValueError(
+                        f"ArticleSummary has empty required fields: {result}"
+                    )
 
                 logger.info("Article summary result: %s", result.model_dump_json())  # type: ignore[union-attr]
                 logger.info("Article summary complete: '%s'", title)
@@ -126,10 +128,12 @@ class SummarizerRealClient(SummarizerClient):
                 result = structured_llm.invoke(prompt)
                 if not result:
                     raise ValueError("LLM returned None or empty result")
-                
+
                 # Check for empty required fields (hallucinations)
                 if not result.summary or not result.key_insights:
-                    raise ValueError(f"CommentsSummary has empty required fields: {result}")
+                    raise ValueError(
+                        f"CommentsSummary has empty required fields: {result}"
+                    )
 
                 logger.info(
                     "Comments summary result (story id %d): %s",
