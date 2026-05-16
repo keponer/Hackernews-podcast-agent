@@ -5,6 +5,8 @@ endpoint to produce podcast-ready summaries. Prompt constraints are read from
 SummarizerSettings so they can be tuned via environment variables.
 """
 
+import typing
+
 from src.config.summarizer_settings import summarizer_settings
 from src.prompts.summarizer import (
     get_article_summary_prompt,
@@ -64,11 +66,13 @@ class SummarizerRealClient(SummarizerClient):
         )
         structured_llm = llm.with_structured_output(ArticleSummary)
 
-        for attempt in range(5):
+        for attempt in range(3):
             try:
-                result = structured_llm.invoke(prompt)
-                if not result:
+                raw_result = structured_llm.invoke(prompt)
+                if not raw_result:
                     raise ValueError("LLM returned None or empty result")
+
+                result = typing.cast(ArticleSummary, raw_result)
 
                 # Check for empty required fields (hallucinations)
                 if not result.hook or not result.summary or not result.key_points:
@@ -76,9 +80,9 @@ class SummarizerRealClient(SummarizerClient):
                         f"ArticleSummary has empty required fields: {result}"
                     )
 
-                logger.info("Article summary result: %s", result.model_dump_json())  # type: ignore[union-attr]
+                logger.info("Article summary result: %s", result.model_dump_json())
                 logger.info("Article summary complete: '%s'", title)
-                return result  # type: ignore[return-value]
+                return result
             except Exception as e:
                 logger.warning(
                     "Attempt %d: Failed to summarize article '%s': %s",
@@ -123,11 +127,13 @@ class SummarizerRealClient(SummarizerClient):
         )
         structured_llm = llm.with_structured_output(CommentsSummary)
 
-        for attempt in range(5):
+        for attempt in range(3):
             try:
-                result = structured_llm.invoke(prompt)
-                if not result:
+                raw_result = structured_llm.invoke(prompt)
+                if not raw_result:
                     raise ValueError("LLM returned None or empty result")
+
+                result = typing.cast(CommentsSummary, raw_result)
 
                 # Check for empty required fields (hallucinations)
                 if not result.summary or not result.key_insights:
@@ -138,10 +144,10 @@ class SummarizerRealClient(SummarizerClient):
                 logger.info(
                     "Comments summary result (story id %d): %s",
                     story_id,
-                    result.model_dump_json(),  # type: ignore[union-attr]
+                    result.model_dump_json(),
                 )
                 logger.info("Comments summary complete for story %d", story_id)
-                return result  # type: ignore[return-value]
+                return result
             except Exception as e:
                 logger.warning(
                     "Attempt %d: Failed to summarize comments for story %d: %s",

@@ -8,6 +8,10 @@ class DialogueTurn(BaseModel):
 
     speaker: str = Field(description="The name of the speaker (e.g., 'Speaker 1').")
     text: str = Field(description="The exact words the speaker should say.")
+    pause_ms: int | None = Field(
+        default=700,
+        description="Pause in milliseconds after this turn to the next one.",
+    )
 
 
 class PodcastScript(BaseModel):

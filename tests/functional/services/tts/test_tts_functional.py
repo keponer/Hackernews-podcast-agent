@@ -24,7 +24,7 @@ FIXTURE_DIR = (
 RUN_FUNCTIONAL = os.getenv("RUN_LLM_FUNCTIONAL_TESTS", "true").lower() == "true"
 
 
-def get_script_fixtures():
+def get_script_fixtures() -> list[Path]:
     """Generator for loading script fixtures."""
     if not FIXTURE_DIR.exists():
         return []
