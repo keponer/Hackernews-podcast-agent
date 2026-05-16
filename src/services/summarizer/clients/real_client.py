@@ -64,7 +64,7 @@ class SummarizerRealClient(SummarizerClient):
         )
         structured_llm = llm.with_structured_output(ArticleSummary)
 
-        for attempt in range(3):
+        for attempt in range(5):
             try:
                 result = structured_llm.invoke(prompt)
                 if not result:
@@ -123,7 +123,7 @@ class SummarizerRealClient(SummarizerClient):
         )
         structured_llm = llm.with_structured_output(CommentsSummary)
 
-        for attempt in range(3):
+        for attempt in range(5):
             try:
                 result = structured_llm.invoke(prompt)
                 if not result:
