@@ -48,7 +48,7 @@ DEFAULT_REPETITION_PENALTY = 1.05  # Prevents stuttering/looping
 PAUSE_BETWEEN_SEGMENTS_SECONDS = 0.6  # Pause duration between generated phrases
 
 GOLD_REFERENCE_PATH = "qwen3_tts_openai_output.wav"
-PITCH_TOLERANCE_HZ = 15.0
+PITCH_TOLERANCE_HZ = 10.0
 
 
 # Speakers natively supported by the CustomVoice model
@@ -230,7 +230,9 @@ def run_server(host: str, port: int, model_path: str) -> None:
         best_speed = -1.0
         best_duration = 0.0
         best_pitch_diff = float("inf")
-        attempts = 3
+        attempts = 20
+
+        SPEED_THRESHOLD = 13.0
 
         for attempt in range(attempts):
             wavs, sr = _generate_audio_segment(
@@ -242,38 +244,44 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 speed = len(segment) / duration if duration > 0 else 0
 
                 import numpy as np
-
                 concat_wav = np.concatenate(wavs)
                 current_f0 = analyze_pitch(concat_wav, sr)
 
-                pitch_diff = (
-                    abs(current_f0 - gold_f0)
-                    if (gold_f0 >= 0 and current_f0 >= 0)
-                    else 0.0
-                )
-                pitch_ok = compare_pitch(current_f0, gold_f0, PITCH_TOLERANCE_HZ)
+                pitch_diff = float("inf")
+                pitch_ok = False
 
-                f0_log = f"F0={current_f0:.2f}Hz" if current_f0 >= 0 else "F0=N/A"
-                if gold_f0 >= 0:
-                    f0_log += f" (diff: {pitch_diff:.2f}Hz)"
+                if gold_f0 >= 0 and current_f0 >= 0:
+                    pitch_diff = abs(current_f0 - gold_f0)
+                    pitch_ok = compare_pitch(current_f0, gold_f0, PITCH_TOLERANCE_HZ)
+                else:
+                    # Gating disabled or pitch analysis failed
+                    pitch_ok = True
+
+                f0_log = ""
+                if current_f0 >= 0:
+                    f0_log = f"F0={current_f0:.2f}Hz"
+                    if gold_f0 >= 0:
+                        f0_log += f" (diff: {pitch_diff:.2f}Hz)"
+                else:
+                    f0_log = "F0=N/A"
 
                 logger.info(
                     f"     Attempt {attempt + 1}: Duration={duration:.2f}s, "
                     f"Speed={speed:.2f} chars/s, {f0_log}"
                 )
 
+                current_is_correct = speed >= SPEED_THRESHOLD and pitch_ok
+
                 is_better = False
-                if (
-                    len(best_wavs) == 0
-                    or (best_speed < 12.5 and speed < 12.5 and speed > best_speed)
-                    or (speed >= 12.5 and best_speed < 12.5)
-                    or (
-                        speed >= 12.5
-                        and best_speed >= 12.5
-                        and pitch_diff < best_pitch_diff
-                    )
-                ):
+                if len(best_wavs) == 0:
                     is_better = True
+                elif current_is_correct:
+                    is_better = True
+                elif pitch_diff < best_pitch_diff:
+                    is_better = True
+                elif pitch_diff == best_pitch_diff:
+                    if speed > best_speed:
+                        is_better = True
 
                 if is_better:
                     best_speed = speed
@@ -282,13 +290,18 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     best_duration = duration
                     best_pitch_diff = pitch_diff
 
-                if speed >= 13.0 and pitch_ok:
+                if speed >= SPEED_THRESHOLD and pitch_ok:
                     break
 
-        if best_speed < 13.0 and best_speed >= 0:
+        if best_speed < SPEED_THRESHOLD and best_speed >= 0:
             logger.warning(
-                f"     Segment {segment_index + 1} failed to reach optimal speed/pitch "
+                f"     Segment {segment_index + 1} failed to reach optimal speed "
                 f"after {attempts} attempts. Using best available."
+            )
+        elif best_pitch_diff > PITCH_TOLERANCE_HZ and best_pitch_diff != float("inf"):
+            logger.warning(
+                f"     Segment {segment_index + 1} passed speed but failed pitch "
+                f"(diff: {best_pitch_diff:.2f}Hz) after {attempts} attempts. Using best available."
             )
 
         return best_wavs, best_sr, best_speed, best_duration
