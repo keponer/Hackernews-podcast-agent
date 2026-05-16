@@ -30,7 +30,10 @@ def test_dialogue_turn_pause_ms_validator() -> None:
     assert turn_below.pause_ms == 1500
 
     turn_capped = DialogueTurn(speaker="Host", text="Capped", pause_ms=3500)
-    assert turn_capped.pause_ms == 2000
+    assert turn_capped.pause_ms == 700
+
+    turn_capped_low = DialogueTurn(speaker="Host", text="Capped Low", pause_ms=100)
+    assert turn_capped_low.pause_ms == 700
 
     turn_none = DialogueTurn(speaker="Host", text="None", pause_ms=None)
     assert turn_none.pause_ms is None

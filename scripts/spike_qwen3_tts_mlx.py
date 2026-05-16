@@ -358,13 +358,19 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     segments = []
                     for turn in script_data["dialogue"]:
                         text = turn.get("text", "").strip()
+                        pause_ms = turn.get("pause_ms", 700)
                         if text:
-                            segments.append({"text": text})
+                            segments.append({"text": text, "pause_ms": pause_ms})
                 else:
                     logger.info("The script is not properly formatted.")
-                    segments = [{"text": seg} for seg in _chunk_text(request.input)]
+                    segments = [
+                        {"text": seg, "pause_ms": 700}
+                        for seg in _chunk_text(request.input)
+                    ]
             except (json.JSONDecodeError, TypeError):
-                segments = [{"text": seg} for seg in _chunk_text(request.input)]
+                segments = [
+                    {"text": seg, "pause_ms": 700} for seg in _chunk_text(request.input)
+                ]
 
             all_audio_data: list[np.ndarray] = []
             actual_sr = sample_rate
@@ -374,8 +380,10 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 f"Generating audio with speaker: {speaker}..."
             )
 
+            previous_pause_ms = 0
             for i, segment_data in enumerate(segments):
                 segment_text = segment_data["text"]
+                current_pause_ms = segment_data.get("pause_ms", 700)
 
                 seg_start = time.time()
                 logger.info(
@@ -389,9 +397,9 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 )
 
                 # Add a synthetic pause before appending the next segment
-                if len(all_audio_data) > 0:
+                if len(all_audio_data) > 0 and previous_pause_ms > 0:
                     silence = np.zeros(
-                        int(actual_sr * PAUSE_BETWEEN_SEGMENTS_SECONDS),
+                        int(actual_sr * (previous_pause_ms / 1000.0)),
                         dtype=np.float32,
                     )
                     all_audio_data.append(silence)
@@ -399,6 +407,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 if wavs:
                     all_audio_data.extend(wavs)
                 actual_sr = sr
+                previous_pause_ms = current_pause_ms
                 logger.info(
                     "     Segment %d completed in %.2fs | audio_len=%.2fs | "
                     "words=%d | chars=%d | speed=%.2f chars/s",
