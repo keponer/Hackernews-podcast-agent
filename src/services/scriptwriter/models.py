@@ -1,6 +1,6 @@
 """Domain models for the Script Writer tool."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class DialogueTurn(BaseModel):
@@ -12,6 +12,14 @@ class DialogueTurn(BaseModel):
         default=700,
         description="Pause in milliseconds after this turn to the next one.",
     )
+
+    @field_validator("pause_ms")
+    @classmethod
+    def cap_pause_ms(cls, v: int | None) -> int | None:
+        """Ensure pause_ms does not exceed 2000ms."""
+        if v is not None and v > 2000:
+            return 2000
+        return v
 
 
 class PodcastScript(BaseModel):
