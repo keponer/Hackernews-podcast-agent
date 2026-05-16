@@ -89,6 +89,7 @@ def get_story_script_prompt(
         - Engagement: If the script is long, use "verbal speed bumps" like
           "Stick with me here" or "Now, this next part is wild" to
           maintain attention.
+        - Pacing (pause_ms): Use the 'pause_ms' field for timing. Default is 700. Use 300-500 for fast-paced segments, and 1000-2000 for dramatic pauses before major points.
         """
 
     return podcast_prompt_template.format(
@@ -150,6 +151,7 @@ def get_roundup_script_prompt(
     - Use "Audio-First" language: "Consider this...", "Listen to this...", "You’re not going to believe what happens next in our third story..."
     - TTS Consistency: Never use words that trigger a soft, dreamy, or slower voice (e.g., "imagine", "picture this", "whisper", "dream"). Use direct, active language to maintain pacing.
     - Transitions: Use smooth transitions between stories (e.g., "But if you think that’s wild, wait until you hear Story #4...").
+    - Pacing (pause_ms): Use the 'pause_ms' field to control the speed. Default is 700. Lower it to 300-500 for high-energy momentum, and raise it to 1000-2000 before dropping major teasers.
     - Detail: Since you have a large word budget, describe the settings and the emotional stakes in vivid detail.
     """
 
