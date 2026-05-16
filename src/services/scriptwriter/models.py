@@ -17,8 +17,10 @@ class DialogueTurn(BaseModel):
     @classmethod
     def cap_pause_ms(cls, v: int | None) -> int | None:
         """Ensure pause_ms does not exceed 2000ms."""
-        if v is not None and v > 2000:
-            return 2000
+        if v is None:
+            return None
+        if v > 2000 or v <= 200:
+            return 700
         return v
 
 
