@@ -223,16 +223,17 @@ def run_server(host: str, port: int, model_path: str) -> None:
     ) -> tuple[list[np.ndarray], int, float, float]:
         """Generates audio for a segment with retry logic based on speed and pitch."""
         import mlx.core as mx
+        import numpy as np
 
         mx.random.seed(42)
-        best_wavs = []
+        best_wavs: list[np.ndarray] = []
         best_sr = sample_rate
         best_speed = -1.0
         best_duration = 0.0
         best_pitch_diff = float("inf")
         attempts = 20
 
-        SPEED_THRESHOLD = 13.0
+        speed_threshold = 13.0
 
         for attempt in range(attempts):
             wavs, sr = _generate_audio_segment(
@@ -244,6 +245,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 speed = len(segment) / duration if duration > 0 else 0
 
                 import numpy as np
+
                 concat_wav = np.concatenate(wavs)
                 current_f0 = analyze_pitch(concat_wav, sr)
 
@@ -270,18 +272,14 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     f"Speed={speed:.2f} chars/s, {f0_log}"
                 )
 
-                current_is_correct = speed >= SPEED_THRESHOLD and pitch_ok
+                current_is_correct = speed >= speed_threshold and pitch_ok
 
-                is_better = False
-                if len(best_wavs) == 0:
-                    is_better = True
-                elif current_is_correct:
-                    is_better = True
-                elif pitch_diff < best_pitch_diff:
-                    is_better = True
-                elif pitch_diff == best_pitch_diff:
-                    if speed > best_speed:
-                        is_better = True
+                is_better = (
+                    len(best_wavs) == 0
+                    or current_is_correct
+                    or pitch_diff < best_pitch_diff
+                    or (pitch_diff == best_pitch_diff and speed > best_speed)
+                )
 
                 if is_better:
                     best_speed = speed
@@ -290,10 +288,10 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     best_duration = duration
                     best_pitch_diff = pitch_diff
 
-                if speed >= SPEED_THRESHOLD and pitch_ok:
+                if speed >= speed_threshold and pitch_ok:
                     break
 
-        if best_speed < SPEED_THRESHOLD and best_speed >= 0:
+        if best_speed < speed_threshold and best_speed >= 0:
             logger.warning(
                 f"     Segment {segment_index + 1} failed to reach optimal speed "
                 f"after {attempts} attempts. Using best available."
@@ -301,7 +299,8 @@ def run_server(host: str, port: int, model_path: str) -> None:
         elif best_pitch_diff > PITCH_TOLERANCE_HZ and best_pitch_diff != float("inf"):
             logger.warning(
                 f"     Segment {segment_index + 1} passed speed but failed pitch "
-                f"(diff: {best_pitch_diff:.2f}Hz) after {attempts} attempts. Using best available."
+                f"(diff: {best_pitch_diff:.2f}Hz) after {attempts} attempts. "
+                "Using best available."
             )
 
         return best_wavs, best_sr, best_speed, best_duration

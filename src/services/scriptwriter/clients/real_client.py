@@ -65,7 +65,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
         structured_llm = llm.with_structured_output(PodcastScript)
 
         max_turns_allowed = scriptwriter_settings.STORY_SCRIPT_MAX_TURNS + 5
-        for attempt in range(5):
+        for attempt in range(3):
             try:
                 raw_result = structured_llm.invoke(prompt)
 
@@ -157,7 +157,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
         max_words_limit = int(scriptwriter_settings.ROUNDUP_SCRIPT_MAX_WORDS * 1.1)
         max_turns_allowed = scriptwriter_settings.ROUNDUP_SCRIPT_MAX_TURNS + 5
 
-        for attempt in range(5):
+        for attempt in range(3):
             try:
                 raw_result = structured_llm.invoke(prompt)
 

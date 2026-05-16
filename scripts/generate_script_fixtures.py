@@ -61,10 +61,16 @@ def main() -> None:
         # Parse into Pydantic models
         article_summary = ArticleSummary(**art_data)
 
-        # Handle optional comments_summary
-        comments_summary = None
         if com_data:
             comments_summary = CommentsSummary(**com_data)
+        else:
+            comments_summary = CommentsSummary(
+                story_id=story_id,
+                total_comments_analyzed=0,
+                key_insights=[],
+                notable_perspectives=[],
+                summary="No comments available.",
+            )
 
         try:
             logger.info("Generating podcast script for story %d", story_id)
