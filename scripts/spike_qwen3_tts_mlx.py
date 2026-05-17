@@ -34,12 +34,12 @@ DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "en"
 DEFAULT_INSTRUCTIONS = (
-    "Ignore the tone of the text. Deliver this as a knowledgeable tech "
-    "enthusiast. Speak with a professional yet conversational tone, ensuring "
-    "high clarity and sharp articulation of technical terms. Maintain a "
-    "steady, forward-moving pace with natural pauses for emphasis. Avoid "
-    "dramatic emotional shifts; keep the energy focused, intelligent, and "
-    "authoritative."
+    """Voice Profile: A clear, natural, and entirely even-keeled voice.
+    Performance Instructions: Deliver the text with a steady, measured cadence 
+    and an understated, matter-of-fact emotional baseline. Maintain a flat 
+    tonal curve across sentence transitions. Do not react radically to punctuation
+    shifts, and avoid applying dramatic emphasis to individual words. Keep the 
+    energy level completely consistent from the first word to the last."""
 )
 
 DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"
@@ -231,6 +231,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
         best_speed = -1.0
         best_duration = 0.0
         best_pitch_diff = float("inf")
+        best_pitch_ok = False
         attempts = 20
 
         speed_threshold = 13.0
@@ -274,12 +275,20 @@ def run_server(host: str, port: int, model_path: str) -> None:
 
                 current_is_correct = speed >= speed_threshold and pitch_ok
 
-                is_better = (
-                    len(best_wavs) == 0
-                    or current_is_correct
-                    or pitch_diff < best_pitch_diff
-                    or (pitch_diff == best_pitch_diff and speed > best_speed)
-                )
+                is_better = False
+                if len(best_wavs) == 0:
+                    is_better = True
+                elif current_is_correct:
+                    is_better = True
+                elif pitch_ok and not best_pitch_ok:
+                    is_better = True
+                elif pitch_ok and best_pitch_ok:
+                    is_better = speed > best_speed
+                elif not pitch_ok and not best_pitch_ok:
+                    if pitch_diff < best_pitch_diff:
+                        is_better = True
+                    elif pitch_diff == best_pitch_diff:
+                        is_better = speed > best_speed
 
                 if is_better:
                     best_speed = speed
@@ -287,8 +296,9 @@ def run_server(host: str, port: int, model_path: str) -> None:
                     best_sr = sr
                     best_duration = duration
                     best_pitch_diff = pitch_diff
+                    best_pitch_ok = pitch_ok
 
-                if speed >= speed_threshold and pitch_ok:
+                if current_is_correct:
                     break
 
         if best_speed < speed_threshold and best_speed >= 0:
