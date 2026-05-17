@@ -67,7 +67,7 @@ def test_get_roundup_script_prompt() -> None:
     prompt = get_roundup_script_prompt(settings, story_scripts)
 
     # Check that settings constraints are in the prompt
-    assert "Exactly 10 to 25 paragraphs" in prompt
+    assert "Exactly 10 to 25 total dialogue turns in the JSON array" in prompt
     assert "Strictly between 1000 and 2000 words" in prompt
 
     # Check that input data is in the prompt
