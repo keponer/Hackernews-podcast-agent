@@ -80,3 +80,48 @@ def test_scrape_empty_text(mock_get: MagicMock, client: ScraperReaderClient) -> 
     assert result.url == "http://example.com"
     assert result.error is not None
     assert "No article text extracted from reader" in result.error
+
+
+@pytest.mark.parametrize(
+    "input_url, expected_url",
+    [
+        ("https://x.com/user/status/123", "https://xcancel.com/user/status/123"),
+        ("https://www.x.com/user/status/123", "https://xcancel.com/user/status/123"),
+        ("https://twitter.com/user/status/123", "https://xcancel.com/user/status/123"),
+        (
+            "https://www.twitter.com/user/status/123",
+            "https://xcancel.com/user/status/123",
+        ),
+        ("http://x.com/hello", "http://xcancel.com/hello"),
+        (
+            "https://example.com/article-about-x.com",
+            "https://example.com/article-about-x.com",
+        ),
+    ],
+)
+def test_substitute_twitter_url(
+    client: ScraperReaderClient, input_url: str, expected_url: str
+) -> None:
+    assert client._substitute_twitter_url(input_url) == expected_url
+
+
+@patch("src.services.scraper.clients.reader_client.requests.get")
+def test_scrape_twitter_url_substitution(
+    mock_get: MagicMock, client: ScraperReaderClient
+) -> None:
+    mock_response = MagicMock()
+    mock_response.text = "Tweet content"
+    mock_response.headers = {"X-Title": "Tweet"}
+    mock_response.raise_for_status.return_value = None
+    mock_get.return_value = mock_response
+
+    input_url = "https://x.com/some/tweet"
+    result = client.scrape(input_url)
+
+    assert result.url == "https://xcancel.com/some/tweet"
+    expected_reader_url = (
+        f"{settings.READER_URL.rstrip('/')}/https://xcancel.com/some/tweet"
+    )
+    mock_get.assert_called_once_with(
+        expected_reader_url, headers={"X-Respond-With": "markdown"}, timeout=30
+    )
