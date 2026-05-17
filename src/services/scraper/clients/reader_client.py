@@ -1,3 +1,5 @@
+import urllib.parse
+
 import requests
 
 from src.config.settings import settings
@@ -11,9 +13,25 @@ logger = get_logger(__name__)
 class ScraperReaderClient(ScraperClient):
     """Implementation for scraping web pages via the Jina AI Reader service."""
 
+    def _substitute_twitter_url(self, url: str) -> str:
+        """Replace twitter.com or x.com domains with xcancel.com."""
+        try:
+            parsed = urllib.parse.urlparse(url)
+            netloc_lower = parsed.netloc.lower()
+            if netloc_lower in ("x.com", "www.x.com", "twitter.com", "www.twitter.com"):
+                parsed = parsed._replace(netloc="xcancel.com")
+                return urllib.parse.urlunparse(parsed)
+            return url
+        except Exception as e:
+            logger.warning("Failed to parse URL for substitution: %s", e)
+            return url
+
     def scrape(self, url: str) -> ArticleContent:
         if url.lower().endswith(".pdf"):
             return ArticleContent(url=url, error="URL points to a PDF file")
+
+        # Substitute X/Twitter URLs
+        url = self._substitute_twitter_url(url)
 
         # Construct the reader url (e.g., http://localhost:3000/https://google.com)
         base_url = settings.READER_URL.rstrip("/")

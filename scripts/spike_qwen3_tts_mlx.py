@@ -34,12 +34,13 @@ DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "en"
 DEFAULT_INSTRUCTIONS = (
-    """Voice Profile: A clear, natural, and entirely even-keeled voice.
-    Performance Instructions: Deliver the text with a steady, measured cadence 
-    and an understated, matter-of-fact emotional baseline. Maintain a flat 
-    tonal curve across sentence transitions. Do not react radically to punctuation
-    shifts, and avoid applying dramatic emphasis to individual words. Keep the 
-    energy level completely consistent from the first word to the last."""
+    "Voice Profile: A clear, natural, and entirely even-keeled voice.\n"
+    "    Performance Instructions: Deliver the text with a steady, measured cadence \n"
+    "    and an understated, matter-of-fact emotional baseline. Maintain a flat \n"
+    "    tonal curve across sentence transitions. Do not react radically to "
+    "punctuation\n"
+    "    shifts, and avoid applying dramatic emphasis to individual words. Keep the \n"
+    "    energy level completely consistent from the first word to the last."
 )
 
 DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"
@@ -276,11 +277,12 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 current_is_correct = speed >= speed_threshold and pitch_ok
 
                 is_better = False
-                if len(best_wavs) == 0:
-                    is_better = True
-                elif current_is_correct:
-                    is_better = True
-                elif pitch_ok and not best_pitch_ok:
+                if (
+                    len(best_wavs) == 0
+                    or current_is_correct
+                    or pitch_ok
+                    and not best_pitch_ok
+                ):
                     is_better = True
                 elif pitch_ok and best_pitch_ok:
                     is_better = speed > best_speed
@@ -514,7 +516,6 @@ def block_client(base_url: str, voice: str, text: str, output_file: str) -> None
 def analyze_audio(audio_path: str, gold_path: str, tolerance: float) -> None:
     """Tests the generated audio pitch against the gold reference."""
     try:
-
         import soundfile as sf
 
         if not Path(audio_path).exists():
