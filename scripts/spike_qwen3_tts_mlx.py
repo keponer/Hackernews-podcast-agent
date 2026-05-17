@@ -420,6 +420,12 @@ def run_server(host: str, port: int, model_path: str) -> None:
                 )
 
             if all_audio_data:
+                if previous_pause_ms > 0:
+                    silence = np.zeros(
+                        int(actual_sr * (previous_pause_ms / 1000.0)),
+                        dtype=np.float32,
+                    )
+                    all_audio_data.append(silence)
                 final_audio_data = np.concatenate(all_audio_data)
             else:
                 final_audio_data = np.zeros(0, dtype=np.float32)
