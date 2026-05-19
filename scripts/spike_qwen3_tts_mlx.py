@@ -27,20 +27,20 @@ from typing import Any
 
 # ── Constants ──────────────────────────────────────────────────────────
 
-MAX_NEW_TOKENS = 2048
+MAX_NEW_TOKENS = 4096
 DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 8000
 DEFAULT_MODEL_PATH = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
 DEFAULT_SPEAKER = "Ryan"
 DEFAULT_LANGUAGE = "en"
 DEFAULT_INSTRUCTIONS = (
-    "Voice Profile: A clear, natural, and entirely even-keeled voice.\n"
-    "    Performance Instructions: Deliver the text with a steady, measured cadence \n"
-    "    and an understated, matter-of-fact emotional baseline. Maintain a flat \n"
-    "    tonal curve across sentence transitions. Do not react radically to "
-    "punctuation\n"
-    "    shifts, and avoid applying dramatic emphasis to individual words. Keep the \n"
-    "    energy level completely consistent from the first word to the last."
+    "Ignore the tone of the text. Deliver this as a knowledgeable tech "
+    "enthusiast. Speak with a professional yet conversational tone, ensuring "
+    "high clarity and sharp articulation of technical terms. Maintain a "
+    "steady, forward-moving pace with natural pauses for emphasis. Avoid "
+    "dramatic emotional shifts, don't whisper, don't emulate a dream, keep constant and natural; "
+    "keep the energy focused, intelligent, and "
+    "authoritative."
 )
 
 DEFAULT_TEMPERATURE = 0.7  # Lower = more stable, less "creative"

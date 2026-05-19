@@ -31,8 +31,8 @@ class ScriptWriterSettings(BaseSettings):
     STORY_SCRIPT_MAX_WORDS: int = 1400
 
     # Constraints for weekly roundup scripts
-    ROUNDUP_SCRIPT_MIN_TURNS: int = 25
-    ROUNDUP_SCRIPT_MAX_TURNS: int = 50
+    ROUNDUP_SCRIPT_MIN_TURNS: int = 50
+    ROUNDUP_SCRIPT_MAX_TURNS: int = 85
     ROUNDUP_SCRIPT_MIN_WORDS: int = 2100
     ROUNDUP_SCRIPT_MAX_WORDS: int = 2800
     ROUNDUP_SCRIPT_OPENER_WORDS: int = 200

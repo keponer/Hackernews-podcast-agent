@@ -36,7 +36,7 @@ type-check:
 	mypy .
 
 test:
-	pytest -s --log-cli-level=INFO -m "not e2e and not functional"
+	pytest -s --log-cli-level=INFO 
 
 test-unit:
 	pytest -s --log-cli-level=INFO tests/unit
