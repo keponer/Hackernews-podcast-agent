@@ -197,6 +197,11 @@ flowchart LR
   - [x] Implement 3-attempt retry loop in `SummarizerRealClient`
   - [x] Update unit tests to verify retry behavior and settings-based tokens
   - [x] Verified via `make check`
+- [x] **Refactor Qwen3 MLX TTS Server into Standalone App**
+  - [x] Move server codebase out of `src` to top-level `tts_server/` directory
+  - [x] Split monolithic spike script into config, utilities, model engine, quality control, FastAPI web server, and CLI main modules
+  - [x] Add comprehensive 20 unit tests with mocked MLX and librosa dependencies for portable local validation
+  - [x] Retain original `scripts/spike_qwen3_tts_mlx.py` file intact
 
 ---
 
