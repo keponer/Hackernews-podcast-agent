@@ -1,0 +1,35 @@
+[project]
+name = "qwen3-tts-mlx-server"
+version = "0.1.0"
+description = "A standalone, quality-gated local Text-To-Speech server using Qwen3-TTS-MLX."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Alejandro", email = "your-email@example.com" }
+]
+dependencies = [
+    "fastapi>=0.100.0",
+    "uvicorn>=0.22.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.1.0",
+    "numpy>=1.20.0",
+    "soundfile>=0.12.0",
+    "librosa>=0.10.0",
+    "httpx>=0.24.0",
+    "openai>=1.0.0",
+]
+
+[project.optional-dependencies]
+mlx = [
+    "mlx>=0.10.0",
+    "mlx-audio>=0.1.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.12.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
