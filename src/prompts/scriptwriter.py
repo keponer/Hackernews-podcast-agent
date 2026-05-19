@@ -77,8 +77,6 @@ def get_story_script_prompt(
            listening."
     
         ### STRICT RULES
-        - Formatting: Every single line of dialogue must begin with
-          "Speaker 1:".
         - Word Count: You must strictly adhere to the range of {min_words} to
           {max_words} words. 
         - No Meta-Talk: Do not include "Scene descriptions" or "Intro music"
@@ -89,7 +87,7 @@ def get_story_script_prompt(
         - Engagement: If the script is long, use "verbal speed bumps" like
           "Stick with me here" or "Now, this next part is wild" to
           maintain attention.
-        - Pacing (pause_ms): Use the 'pause_ms' field for timing. Default is 700. Use 300-500 for fast-paced segments, and 1000-2000 for dramatic pauses before major points.
+        - Pacing (pause_ms): represents the pause done between the actual turn and next turn. Use the 'pause_ms' field for timing. Default is 700. Use 300-500 for fast-paced segments, and 1000-2000 for dramatic pauses before major points.
         """
 
     return podcast_prompt_template.format(
@@ -133,26 +131,28 @@ def get_roundup_script_prompt(
     1. {stories_scripts} (Contains {story_count} distinct stories).
     
     ### SCRIPT ARCHITECTURE
-    To hit the required length, you must follow this exact distribution:
-    1. **The Show Opener ({opener_words} words):** Set the stage for the theme of the day.
-    2. **The {story_count} Story Previews ({story_preview_min_words}-{story_preview_max_words} words EACH):** For each story, you must:
-        - Spend 1 paragraph setting the scene/atmosphere.
-        - Spend 1 paragraph introducing the main conflict/character.
-        - Spend 1 paragraph posing the "unanswered questions" to hook the listener.
-    3. **The Final Hook ({hook_words} words):** A high-energy sign-off.
+    To hit the required length, you must distribute the content across multiple short dialogue turns:
+    1. **The Show Opener ({opener_words} words):** Set the stage for the theme of the day across 3-4 short dialogue turns.
+    2. **The {story_count} Story Previews ({story_preview_min_words}-{story_preview_max_words} words EACH):** For each story, you must split the content into 4-6 distinct dialogue turns:
+        - 1-2 turns setting the scene/atmosphere.
+        - 1-2 turns introducing the main conflict/character.
+        - 1-2 turns posing the "unanswered questions" to hook the listener.
+    3. **The Final Hook ({hook_words} words):** A high-energy sign-off split into 2-3 short turns.
     
     ### STRICT CONSTRAINTS
     - **Total Word Count:** Strictly between {min_words} and {max_words} words.
-    - **Turn Count:** Exactly {min_turns} to {max_turns} paragraphs.
-    - **Formatting:** Every single paragraph MUST start with "Speaker 1:".
+    - **Turn Count:** Exactly {min_turns} to {max_turns} total dialogue turns in the JSON array.
     - **No Spoilers:** You are a hype-man. Mention the tragedy, the discovery, or the conflict, but NEVER reveal the resolution or the ending.
+    - **No Text Tags:** Do NOT include character names or tags like "Speaker 1:" or "Host:" inside the "text" field itself. 
     
     ### INSTRUCTIONS FOR CONTENT
-    - Use "Audio-First" language: "Consider this...", "Listen to this...", "You’re not going to believe what happens next in our third story..."
+    - Use "Audio-First" language: "Consider this...", "Listen to this...", "You’re not going to believe what happens next..."
     - TTS Consistency: Never use words that trigger a soft, dreamy, or slower voice (e.g., "imagine", "picture this", "whisper", "dream"). Use direct, active language to maintain pacing.
     - Transitions: Use smooth transitions between stories (e.g., "But if you think that’s wild, wait until you hear Story #4...").
-    - Pacing (pause_ms): Use the 'pause_ms' field to control the speed. Default is 700. Lower it to 300-500 for high-energy momentum, and raise it to 1000-2000 before dropping major teasers.
-    - Detail: Since you have a large word budget, describe the settings and the emotional stakes in vivid detail.
+    - Pacing (pause_ms): Use the 'pause_ms' field to dynamically control host breathing:
+        - Use `300`-`400` ms for fast-paced setups within a story.
+        - Use `700`-`1000` ms at the end of a core point or major thought.
+        - Use `1500`-`2000` ms strictly as a dramatic beat right before transitioning to a new story.
     """
 
     return podcast_intro_prompt_template.format(

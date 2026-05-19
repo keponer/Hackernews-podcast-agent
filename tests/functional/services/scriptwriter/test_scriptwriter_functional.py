@@ -15,7 +15,7 @@ from src.services.summarizer.models import ArticleSummary, CommentsSummary
 
 # Flag to enable functional tests (requires local LLM running)
 RUN_LLM_FUNCTIONAL_TESTS = (
-    os.getenv("RUN_LLM_FUNCTIONAL_TESTS", "false").lower() == "true"
+    os.getenv("RUN_LLM_FUNCTIONAL_TESTS", "true").lower() == "true"
 )
 SKIP_REASON = (
     "Functional tests require RUN_LLM_FUNCTIONAL_TESTS=true and a running local LLM."
