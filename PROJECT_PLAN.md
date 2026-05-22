@@ -183,6 +183,12 @@ flowchart LR
 - [x] **Adopt VibeVoice TTS**
   - [x] Decided to use the OpenAI-compatible API from the VibeVoice local server rather than pulling heavy `transformers` dependencies into the main repo.
 
+- [x] **Robust Scraper: PDF & arXiv Parsing**
+  - [x] Integrate `pypdf` dependency
+  - [x] Rewrite arXiv PDF URLs to HTML abstract pages for clean scraping
+  - [x] Implement local PDF downloading and extraction via `pypdf` as a fallback
+  - [x] Add unit and integration tests verifying PDF and arXiv scraping
+
 - [x] **Add Algolia HN Search API Client**
   - [x] Rename `HackerNewsRealClient` → `HackerNewsFirebaseClient` (`firebase_client.py`)
   - [x] Add `HN_CLIENT` env setting (`"firebase"` | `"algolia"`)
