@@ -4,6 +4,7 @@ import contextlib
 import os
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Generator
 from pathlib import Path
@@ -35,6 +36,22 @@ def is_server_healthy(health_url: str) -> bool:
     except Exception:
         pass
     return False
+
+
+def _forward_logs(proc_stdout: Any, file_handle: Any) -> None:
+    """Read logs from uvicorn subprocess and write to both file and console."""
+    try:
+        for line in iter(proc_stdout.readline, ""):
+            if file_handle is not None:
+                file_handle.write(line)
+                file_handle.flush()
+            sys.stdout.write(line)
+            sys.stdout.flush()
+    except Exception:
+        pass
+    finally:
+        with contextlib.suppress(Exception):
+            proc_stdout.close()
 
 
 @contextlib.contextmanager
@@ -95,24 +112,29 @@ def manage_tts_server() -> Generator[None, None, None]:
         log_file = log_file_path.open("w", encoding="utf-8")  # noqa: SIM115
     except Exception as e:
         logger.warning(
-            "Failed to open tts_server.log, redirecting server output to DEVNULL: %s",
+            "Failed to open tts_server.log, server output "
+            "will only print to console: %s",
             e,
         )
-        log_file = subprocess.DEVNULL
 
     process = None
     try:
         process = subprocess.Popen(
             cmd,
             cwd=str(project_root),
-            stdout=log_file,
-            stderr=log_file,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
             env=os.environ.copy(),
         )
 
-        # Close our handle to the log file since the child process has inherited it
-        if log_file != subprocess.DEVNULL:
-            log_file.close()
+        # Start a background daemon thread to forward logs to both file and console
+        thread = threading.Thread(
+            target=_forward_logs,
+            args=(process.stdout, log_file),
+            daemon=True,
+        )
+        thread.start()
 
         # 3. Wait for the server to report healthy
         max_wait_seconds = 120
@@ -160,3 +182,7 @@ def manage_tts_server() -> Generator[None, None, None]:
                 process.kill()
                 process.wait()
             logger.info("TTS server process shut down successfully.")
+
+        if log_file is not None:
+            with contextlib.suppress(Exception):
+                log_file.close()

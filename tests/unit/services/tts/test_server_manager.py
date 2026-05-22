@@ -92,6 +92,7 @@ def test_manage_tts_server_offline_success(mocker: Mock) -> None:
     # Mock subprocess
     mock_process = Mock()
     mock_process.poll.return_value = None  # Process is running
+    mock_process.stdout.readline.return_value = ""
     mock_popen = mocker.patch("subprocess.Popen", return_value=mock_process)
 
     with manage_tts_server():
@@ -121,6 +122,7 @@ def test_manage_tts_server_offline_start_failure(mocker: Mock) -> None:
     mock_process = Mock()
     mock_process.poll.return_value = 1  # Exit code 1
     mock_process.returncode = 1
+    mock_process.stdout.readline.return_value = ""
     mocker.patch("subprocess.Popen", return_value=mock_process)
 
     # We mock time.sleep to run quickly
