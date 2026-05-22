@@ -208,6 +208,12 @@ flowchart LR
   - [x] Split monolithic spike script into config, utilities, model engine, quality control, FastAPI web server, and CLI main modules
   - [x] Add comprehensive 20 unit tests with mocked MLX and librosa dependencies for portable local validation
   - [x] Retain original `scripts/spike_qwen3_tts_mlx.py` file intact
+- [x] **Automated TTS Server Lifecycle Management**
+  - [x] Create server manager with health check ping
+  - [x] Automatically spawn background server if offline
+  - [x] Wait for server to report healthy before starting synthesis
+  - [x] Ensure spawned server process is terminated cleanly upon completion
+
 
 ---
 
