@@ -1,7 +1,6 @@
 """Integration tests for the TTS server lifecycle manager."""
 
 import os
-from urllib.parse import urlparse
 
 import pytest
 import requests
@@ -21,7 +20,7 @@ _SKIP_REASON = (
 @pytest.mark.integration
 @pytest.mark.skipif(not _RUN_INTEGRATION_TESTS, reason=_SKIP_REASON)
 def test_manage_tts_server_integration() -> None:
-    """Verify that we can start the real server process, query its health, and shut it down."""
+    """Verify we can start the server, query health, and shut it down."""
     # Temporarily force real TTS services mode for integration test
     original_mock = tts_settings.MOCK_TTS_SERVICES
     tts_settings.MOCK_TTS_SERVICES = False

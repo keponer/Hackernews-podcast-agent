@@ -1,11 +1,23 @@
 """Unit tests for the audio generation step of the pipeline."""
 
+from typing import Any
 from unittest.mock import Mock
+
+import pytest
 
 from src.pipeline.audio_step import generate_audio
 from src.pipeline.models import GeneratedScripts
 from src.services.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
 from src.services.tts.models import AudioFile
+
+
+@pytest.fixture(autouse=True)
+def mock_manage_tts_server(mocker: Mock) -> Any:
+    """Mock the manage_tts_server context manager to prevent spawning.
+
+    This prevents spawning processes or making HTTP calls during unit tests.
+    """
+    return mocker.patch("src.pipeline.audio_step.manage_tts_server")
 
 
 def test_generate_audio_success(mocker: Mock) -> None:

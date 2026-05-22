@@ -126,9 +126,11 @@ def test_manage_tts_server_offline_start_failure(mocker: Mock) -> None:
     # We mock time.sleep to run quickly
     mocker.patch("time.sleep")
 
-    with pytest.raises(RuntimeError, match="TTS server failed to start"):
-        with manage_tts_server():
-            pass
+    with (
+        pytest.raises(RuntimeError, match="TTS server failed to start"),
+        manage_tts_server(),
+    ):
+        pass
 
     # Clean up does not terminate the process if it has already exited
     mock_process.terminate.assert_not_called()
