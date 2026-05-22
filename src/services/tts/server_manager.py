@@ -1,0 +1,158 @@
+"""Lifecycle management for the local Text-to-Speech (TTS) server."""
+
+import contextlib
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urlparse
+import requests
+
+from src.config.tts_settings import tts_settings
+from src.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+
+def is_server_healthy(health_url: str) -> bool:
+    """Check if the TTS server health endpoint returns a successful status.
+
+    Args:
+        health_url: The URL to the health check endpoint.
+
+    Returns:
+        True if the server is healthy and responding, False otherwise.
+    """
+    try:
+        response = requests.get(health_url, timeout=2.0)
+        if response.status_code == 200:
+            data = response.json()
+            return data.get("status") == "ok"
+    except Exception:
+        pass
+    return False
+
+
+@contextlib.contextmanager
+def manage_tts_server():
+    """Context manager to ensure the local TTS server is running and healthy.
+
+    If MOCK_TTS_SERVICES is enabled, this is a no-op.
+    Otherwise, it checks the configured health endpoint. If offline, it spawns
+    the server as a background subprocess, waits for it to report healthy,
+    and terminates it upon exiting the context.
+    """
+    if tts_settings.MOCK_TTS_SERVICES:
+        logger.info("Mock TTS services active. Skipping server lifecycle management.")
+        yield
+        return
+
+    # Parse endpoint and construct health check URL
+    endpoint = tts_settings.TTS_ENDPOINT
+    if "/v1" in endpoint:
+        health_url = endpoint.replace("/v1", "/health")
+    else:
+        health_url = endpoint.rstrip("/") + "/health"
+
+    # 1. Check if server is already running
+    logger.info("Checking if TTS server is already running at %s...", health_url)
+    if is_server_healthy(health_url):
+        logger.info("TTS server is already running and healthy.")
+        yield
+        return
+
+    logger.info("TTS server is offline. Preparing to spawn a new instance...")
+
+    # 2. Spawn the standalone TTS server
+    parsed = urlparse(endpoint)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 8000
+
+    # Locate project root (three levels up from src/services/tts/server_manager.py)
+    project_root = Path(__file__).resolve().parents[3]
+    cmd = [
+        sys.executable,
+        "-m",
+        "tts_server.main",
+        "serve",
+        "--host",
+        host,
+        "--port",
+        str(port),
+    ]
+
+    logger.info("Spawning standalone TTS server: %s", " ".join(cmd))
+
+    # Redirect stdout/stderr to a log file for troubleshooting
+    log_file_path = project_root / "tts_server.log"
+    try:
+        log_file = open(log_file_path, "w", encoding="utf-8")
+    except Exception as e:
+        logger.warning(
+            "Failed to open tts_server.log, redirecting server output to DEVNULL: %s",
+            e,
+        )
+        log_file = subprocess.DEVNULL
+
+    process = None
+    try:
+        process = subprocess.Popen(
+            cmd,
+            cwd=str(project_root),
+            stdout=log_file,
+            stderr=log_file,
+            env=os.environ.copy(),
+        )
+
+        # Close our handle to the log file since the child process has inherited it
+        if log_file != subprocess.DEVNULL:
+            log_file.close()
+
+        # 3. Wait for the server to report healthy
+        max_wait_seconds = 120
+        wait_interval = 2.0
+        start_time = time.time()
+        healthy = False
+
+        logger.info("Waiting for spawned TTS server to become healthy...")
+        while time.time() - start_time < max_wait_seconds:
+            # Check if process terminated early
+            if process.poll() is not None:
+                logger.error(
+                    "TTS server process terminated unexpectedly with exit code %d",
+                    process.returncode,
+                )
+                break
+
+            if is_server_healthy(health_url):
+                healthy = True
+                logger.info("Spawned TTS server is now healthy and ready.")
+                break
+
+            time.sleep(wait_interval)
+
+        if not healthy:
+            raise RuntimeError(
+                "TTS server failed to start or report healthy within timeout."
+            )
+
+        yield
+
+    finally:
+        if process is not None:
+            if process.poll() is None:
+                logger.info(
+                    "Shutting down spawned TTS server process (PID %d)...",
+                    process.pid,
+                )
+                process.terminate()
+                try:
+                    process.wait(timeout=10.0)
+                except subprocess.TimeoutExpired:
+                    logger.warning(
+                        "TTS server did not terminate within 10s, forcing shutdown..."
+                    )
+                    process.kill()
+                    process.wait()
+                logger.info("TTS server process shut down successfully.")
