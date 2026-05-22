@@ -5,8 +5,11 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
+
 import requests
 
 from src.config.tts_settings import tts_settings
@@ -28,14 +31,14 @@ def is_server_healthy(health_url: str) -> bool:
         response = requests.get(health_url, timeout=2.0)
         if response.status_code == 200:
             data = response.json()
-            return data.get("status") == "ok"
+            return bool(data.get("status") == "ok")
     except Exception:
         pass
     return False
 
 
 @contextlib.contextmanager
-def manage_tts_server():
+def manage_tts_server() -> Generator[None, None, None]:
     """Context manager to ensure the local TTS server is running and healthy.
 
     If MOCK_TTS_SERVICES is enabled, this is a no-op.
@@ -86,8 +89,10 @@ def manage_tts_server():
 
     # Redirect stdout/stderr to a log file for troubleshooting
     log_file_path = project_root / "tts_server.log"
+    log_file: Any = None
     try:
-        log_file = open(log_file_path, "w", encoding="utf-8")
+        # We manually close log_file after Popen, so we cannot use 'with' context
+        log_file = log_file_path.open("w", encoding="utf-8")  # noqa: SIM115
     except Exception as e:
         logger.warning(
             "Failed to open tts_server.log, redirecting server output to DEVNULL: %s",
@@ -140,19 +145,18 @@ def manage_tts_server():
         yield
 
     finally:
-        if process is not None:
-            if process.poll() is None:
-                logger.info(
-                    "Shutting down spawned TTS server process (PID %d)...",
-                    process.pid,
+        if process is not None and process.poll() is None:
+            logger.info(
+                "Shutting down spawned TTS server process (PID %d)...",
+                process.pid,
+            )
+            process.terminate()
+            try:
+                process.wait(timeout=10.0)
+            except subprocess.TimeoutExpired:
+                logger.warning(
+                    "TTS server did not terminate within 10s, forcing shutdown..."
                 )
-                process.terminate()
-                try:
-                    process.wait(timeout=10.0)
-                except subprocess.TimeoutExpired:
-                    logger.warning(
-                        "TTS server did not terminate within 10s, forcing shutdown..."
-                    )
-                    process.kill()
-                    process.wait()
-                logger.info("TTS server process shut down successfully.")
+                process.kill()
+                process.wait()
+            logger.info("TTS server process shut down successfully.")
