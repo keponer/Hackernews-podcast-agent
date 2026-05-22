@@ -2,10 +2,11 @@
 
 import os
 from unittest import mock
+
 from tts_server.config import TTSServerSettings
 
 
-def test_config_defaults():
+def test_config_defaults() -> None:
     """Verify that default settings match expectations."""
     settings = TTSServerSettings()
     assert settings.HOST == "0.0.0.0"
@@ -15,7 +16,7 @@ def test_config_defaults():
     assert "ryan" in settings.SUPPORTED_SPEAKERS
 
 
-def test_config_env_overrides():
+def test_config_env_overrides() -> None:
     """Verify that environment variables with TTS_SERVER_ prefix override defaults."""
     env_mock = {
         "TTS_SERVER_HOST": "127.0.0.1",

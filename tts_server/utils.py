@@ -2,13 +2,14 @@
 
 import json
 import logging
-from typing import Any, Dict, List
+from typing import Any
+
 import numpy as np
 
 logger = logging.getLogger("tts_server.utils")
 
 
-def chunk_text(text: str) -> List[str]:
+def chunk_text(text: str) -> list[str]:
     """Splits plain text into smaller paragraphs/chunks based on newlines.
 
     Args:
@@ -20,7 +21,7 @@ def chunk_text(text: str) -> List[str]:
     return [p.strip() for p in text.split("\n") if p.strip()]
 
 
-def parse_input_text(input_data: str) -> List[Dict[str, Any]]:
+def parse_input_text(input_data: str) -> list[dict[str, Any]]:
     """Parses input speech request text.
 
     If the input is a valid JSON document containing a "dialogue" structure,
@@ -66,7 +67,7 @@ def create_silence(duration_ms: float, sample_rate: int) -> np.ndarray:
     return np.zeros(int(sample_rate * (duration_ms / 1000.0)), dtype=np.float32)
 
 
-def concatenate_audio(audio_segments: List[np.ndarray]) -> np.ndarray:
+def concatenate_audio(audio_segments: list[np.ndarray]) -> np.ndarray:
     """Safely concatenates multiple audio segment arrays.
 
     Args:

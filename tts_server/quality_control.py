@@ -2,7 +2,8 @@
 
 import logging
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import Any
+
 import numpy as np
 
 from tts_server.config import settings
@@ -60,7 +61,7 @@ def compare_pitch(
     return abs(generated_f0 - reference_f0) <= tolerance_hz
 
 
-def load_gold_f0(gold_path: str = None) -> float:
+def load_gold_f0(gold_path: str | None = None) -> float:
     """Loads a reference gold WAV file and returns its median F0 pitch.
 
     Args:
@@ -113,16 +114,17 @@ class GatedAudioSynthesizer:
 
     def _evaluate_attempt(
         self,
-        wavs: List[np.ndarray],
+        wavs: list[np.ndarray],
         sr: int,
         segment: str,
         speed_threshold: float,
         tolerance_hz: float,
-    ) -> Tuple[float, float, float, float, bool, bool]:
+    ) -> tuple[float, float, float, float, bool, bool]:
         """Calculates metrics for a single synthesis attempt.
 
         Returns:
-            Tuple of (duration, speed, current_f0, pitch_diff, pitch_ok, current_is_correct)
+            Tuple of (duration, speed, current_f0, pitch_diff, pitch_ok,
+            current_is_correct).
         """
         duration = sum(len(w) for w in wavs) / sr if sr > 0 else 0
         speed = len(segment) / duration if duration > 0 else 0
@@ -154,21 +156,19 @@ class GatedAudioSynthesizer:
         best_speed: float,
         best_pitch_diff: float,
     ) -> bool:
-        """Determines if the current attempt is better than the best attempt seen so far."""
-        if (
-            best_wavs_len == 0
-            or current_is_correct
-            or (pitch_ok and not best_pitch_ok)
-        ):
+        """Determines if the current attempt is better than the best attempt
+        seen so far.
+        """
+        if best_wavs_len == 0 or current_is_correct or (pitch_ok and not best_pitch_ok):
             return True
-        elif pitch_ok and best_pitch_ok:
+        if pitch_ok and best_pitch_ok:
             # Both pitch-ok: select the faster generation
             return speed > best_speed
-        elif not pitch_ok and not best_pitch_ok:
+        if not pitch_ok and not best_pitch_ok:
             # Both failed pitch: select the one closer to target pitch
             if pitch_diff < best_pitch_diff:
                 return True
-            elif pitch_diff == best_pitch_diff:
+            if pitch_diff == best_pitch_diff:
                 # Tie-breaker on pitch: select the faster generation
                 return speed > best_speed
         return False
@@ -182,16 +182,18 @@ class GatedAudioSynthesizer:
         best_pitch_diff: float,
         tolerance_hz: float,
     ) -> None:
-        """Logs warnings if the selected generation failed to meet speed or pitch gates."""
+        """Logs warnings if selected generation failed speed/pitch gates."""
         if best_speed < speed_threshold and best_speed >= 0:
             logger.warning(
-                "     Segment %d failed to reach optimal speed after %d attempts. Using best available.",
+                "     Segment %d failed to reach optimal speed after %d attempts. "
+                "Using best available.",
                 segment_index + 1,
                 attempts,
             )
         elif best_pitch_diff > tolerance_hz and best_pitch_diff != float("inf"):
             logger.warning(
-                "     Segment %d passed speed but failed pitch (diff: %.2fHz) after %d attempts. Using best available.",
+                "     Segment %d passed speed but failed pitch (diff: %.2fHz) "
+                "after %d attempts. Using best available.",
                 segment_index + 1,
                 best_pitch_diff,
                 attempts,
@@ -201,11 +203,11 @@ class GatedAudioSynthesizer:
         self,
         segment: str,
         speaker: str,
-        language: str = None,
+        language: str | None = None,
         segment_index: int = 0,
-        temperature: float = None,
-        top_p: float = None,
-    ) -> Tuple[List[np.ndarray], int, float, float]:
+        temperature: float | None = None,
+        top_p: float | None = None,
+    ) -> tuple[list[np.ndarray], int, float, float]:
         """Generates audio for a segment, retrying if speed or pitch is suboptimal.
 
         Runs generation up to settings.MAX_RETRIES times. Returns the first
@@ -222,16 +224,29 @@ class GatedAudioSynthesizer:
         Returns:
             Tuple of (list of audio arrays, sample_rate, final_speed, final_duration).
         """
-        best_wavs: List[np.ndarray] = []
+        best_wavs: list[np.ndarray] = []
         best_sr = self.engine.sample_rate
         best_speed = -1.0
         best_duration = 0.0
         best_pitch_diff = float("inf")
         best_pitch_ok = False
 
+        logger.info(
+            "Generating segment %d: %r",
+            segment_index + 1,
+            segment,
+        )
+
         attempts = settings.MAX_RETRIES
         speed_threshold = settings.SPEED_THRESHOLD
         tolerance_hz = settings.PITCH_TOLERANCE_HZ
+
+        try:
+            import mlx.core as mx
+
+            mx.random.seed(42)
+        except ImportError:
+            pass
 
         for attempt in range(attempts):
             wavs, sr = self.engine.generate_segment(
@@ -246,9 +261,7 @@ class GatedAudioSynthesizer:
                 continue
 
             duration, speed, current_f0, pitch_diff, pitch_ok, current_is_correct = (
-                self._evaluate_attempt(
-                    wavs, sr, segment, speed_threshold, tolerance_hz
-                )
+                self._evaluate_attempt(wavs, sr, segment, speed_threshold, tolerance_hz)
             )
 
             f0_log = f"F0={current_f0:.2f}Hz" if current_f0 >= 0 else "F0=N/A"
@@ -295,4 +308,3 @@ class GatedAudioSynthesizer:
         )
 
         return best_wavs, best_sr, best_speed, best_duration
-

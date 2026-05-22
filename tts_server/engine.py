@@ -1,14 +1,16 @@
 """MLX-based Qwen3-TTS Inference Engine."""
 
 import logging
-from typing import Any, List, Tuple
+from typing import Any
+
 import numpy as np
 
 from tts_server.config import settings
 
 logger = logging.getLogger("tts_server.engine")
 
-# Lazy/conditional imports to prevent import errors on non-Apple-Silicon / non-MLX machines
+# Lazy/conditional imports to prevent import errors on non-Apple-Silicon /
+# non-MLX machines
 try:
     import mlx.core as mx
     from mlx_audio.tts.utils import load_model
@@ -16,16 +18,16 @@ try:
     MLX_AVAILABLE = True
 except ImportError:
     MLX_AVAILABLE = False
-    mx = None
+    mx = None  # type: ignore[assignment]
     load_model = None
 
 
 class Qwen3TTSEngine:
     """Wrapper around the Qwen3-TTS MLX model for loading and synthesis."""
 
-    def __init__(self, model_path: str = None) -> None:
+    def __init__(self, model_path: str | None = None) -> None:
         self.model_path = model_path or settings.MODEL_PATH
-        self.model = None
+        self.model: Any = None
         self.sample_rate = 24000  # Default fallback sample rate
 
     def load(self) -> None:
@@ -79,10 +81,10 @@ class Qwen3TTSEngine:
         self,
         text: str,
         voice: str,
-        language: str = None,
-        temperature: float = None,
-        top_p: float = None,
-    ) -> Tuple[List[np.ndarray], int]:
+        language: str | None = None,
+        temperature: float | None = None,
+        top_p: float | None = None,
+    ) -> tuple[list[np.ndarray], int]:
         """Synthesize raw audio segments for a single text chunk.
 
         Args:
@@ -102,15 +104,11 @@ class Qwen3TTSEngine:
         temp = temperature if temperature is not None else settings.DEFAULT_TEMPERATURE
         tp = top_p if top_p is not None else settings.DEFAULT_TOP_P
 
-        logger.info(
+        logger.debug(
             "Generating audio segment using voice '%s' (input length: %d)",
             canonical_voice,
             len(text),
         )
-
-        # Set random seed for MLX reproducible generation if mlx is available
-        if MLX_AVAILABLE and mx is not None:
-            mx.random.seed(42)
 
         kwargs = {
             "text": text,
@@ -130,7 +128,8 @@ class Qwen3TTSEngine:
 
         results = self.model.generate(**kwargs)
         for result in results:
-            # result.audio is expected to be a numpy-like or float array of audio samples
+            # result.audio is expected to be a numpy-like or float array
+            # of audio samples
             wavs.append(np.array(result.audio, dtype=np.float32))
             sr = result.sample_rate
 

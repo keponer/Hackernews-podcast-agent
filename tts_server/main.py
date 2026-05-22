@@ -6,7 +6,14 @@ import sys
 import time
 from pathlib import Path
 
-from tts_server.config import settings
+# Add the parent directory to sys.path so 'tts_server' package is resolvable
+# when executing this script directly from within the tts_server directory.
+current_file = Path(__file__).resolve()
+parent_dir = str(current_file.parent.parent)
+if parent_dir not in sys.path:
+    sys.path.insert(0, parent_dir)
+
+from tts_server.config import settings  # noqa: E402
 
 # Setup standard formatting for logging
 logging.basicConfig(
@@ -34,9 +41,7 @@ def run_server(host: str, port: int, model_path: str) -> None:
     uvicorn.run("tts_server.api:app", host=host, port=port, log_level="info")
 
 
-def run_client_call(
-    base_url: str, voice: str, text: str, output_file: str
-) -> None:
+def run_client_call(base_url: str, voice: str, text: str, output_file: str) -> None:
     """Sends a test synthesis request to the running server."""
     try:
         import httpx
@@ -81,9 +86,7 @@ def run_client_call(
         logger.error("TTS call failed: %s", e)
 
 
-def run_pitch_analysis(
-    audio_path: str, gold_path: str, tolerance: float
-) -> None:
+def run_pitch_analysis(audio_path: str, gold_path: str, tolerance: float) -> None:
     """Compares the pitch of a generated audio file to the gold reference."""
     try:
         import soundfile as sf
@@ -215,7 +218,7 @@ def main() -> None:
         "--tolerance",
         type=float,
         default=settings.PITCH_TOLERANCE_HZ,
-        help=f"Pitch deviation tolerance in Hz (default: {settings.PITCH_TOLERANCE_HZ})",
+        help=f"Pitch tolerance in Hz (default: {settings.PITCH_TOLERANCE_HZ})",
     )
 
     # Help Command
