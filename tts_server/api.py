@@ -2,17 +2,19 @@
 
 import io
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Any
 
-from fastapi import FastAPI, HTTPException, Response
 import numpy as np
-from pydantic import BaseModel, Field
 import soundfile as sf
+from fastapi import FastAPI, HTTPException, Response
+from pydantic import BaseModel, Field
 
 from tts_server.config import settings
 from tts_server.engine import Qwen3TTSEngine
 from tts_server.quality_control import GatedAudioSynthesizer, load_gold_f0
-from tts_server.utils import parse_input_text, create_silence, concatenate_audio
+from tts_server.utils import concatenate_audio, create_silence, parse_input_text
 
 logger = logging.getLogger("tts_server.api")
 
@@ -23,7 +25,7 @@ gold_f0 = -1.0
 
 
 @asynccontextmanager
-async def lifespan(app_instance: FastAPI):
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """Context manager handling startup and shutdown lifecycles."""
     global gold_f0
     gold_f0 = load_gold_f0()
@@ -34,7 +36,6 @@ app = FastAPI(
     title="Qwen3-TTS CustomVoice MLX local TTS API (OpenAI Compatible)",
     lifespan=lifespan,
 )
-
 
 
 class OpenAITTSRequest(BaseModel):
@@ -48,7 +49,7 @@ class OpenAITTSRequest(BaseModel):
 
 
 @app.get("/health")
-def health_check():
+def health_check() -> dict[str, Any]:
     """Endpoint returning server health and configuration details."""
     sr = engine.sample_rate if engine.model is not None else 24000
     return {
@@ -60,7 +61,7 @@ def health_check():
 
 
 @app.post("/v1/audio/speech")
-async def generate_speech(request: OpenAITTSRequest):
+async def generate_speech(request: OpenAITTSRequest) -> Response:
     """Synthesizes dialogue turns or plain text, gating on speed and pitch."""
     logger.info(
         "Processing request for voice: %s | Input length: %d",
@@ -71,9 +72,13 @@ async def generate_speech(request: OpenAITTSRequest):
     try:
         segments = parse_input_text(request.input)
 
+        # Log the full script text without dialogue turns/metadata
+        full_script = " ".join(seg["text"] for seg in segments)
+        logger.info("Full script to generate: %s", full_script)
+
         synthesizer = GatedAudioSynthesizer(engine, gold_f0=gold_f0)
 
-        all_audio_data = []
+        all_audio_data: list[np.ndarray] = []
         actual_sr = engine.sample_rate
         previous_pause_ms = 0
 

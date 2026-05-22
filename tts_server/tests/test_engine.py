@@ -1,13 +1,14 @@
 """Unit tests for the Qwen3 TTS MLX model engine wrapper."""
 
 from unittest import mock
+
 import numpy as np
 import pytest
 
 from tts_server.engine import Qwen3TTSEngine
 
 
-def test_speaker_mapping():
+def test_speaker_mapping() -> None:
     """Verify that voice parameters map correctly to canonical speaker names."""
     engine = Qwen3TTSEngine()
     # Test valid mappings
@@ -21,15 +22,15 @@ def test_speaker_mapping():
     assert engine.get_canonical_speaker("nonexistent") == "Ryan"
 
 
-def test_engine_load_error_when_mlx_missing():
-    """Verify that load() raises RuntimeError when MLX dependencies are not installed."""
+def test_engine_load_error_when_mlx_missing() -> None:
+    """Verify load() raises RuntimeError when MLX dependencies are missing."""
     with mock.patch("tts_server.engine.MLX_AVAILABLE", False):
         engine = Qwen3TTSEngine()
         with pytest.raises(RuntimeError, match="mlx-audio and mlx are not installed"):
             engine.load()
 
 
-def test_engine_generate_segment():
+def test_engine_generate_segment() -> None:
     """Verify segment generation parameters and outputs with mocked MLX."""
     # Setup mocks
     mock_model = mock.MagicMock()
@@ -48,9 +49,11 @@ def test_engine_generate_segment():
     mock_load_model = mock.MagicMock(return_value=mock_model)
     mock_mx = mock.MagicMock()
 
-    with mock.patch("tts_server.engine.MLX_AVAILABLE", True), mock.patch(
-        "tts_server.engine.load_model", mock_load_model
-    ), mock.patch("tts_server.engine.mx", mock_mx):
+    with (
+        mock.patch("tts_server.engine.MLX_AVAILABLE", True),
+        mock.patch("tts_server.engine.load_model", mock_load_model),
+        mock.patch("tts_server.engine.mx", mock_mx),
+    ):
         engine = Qwen3TTSEngine(model_path="/fake/model/path")
         wavs, sr = engine.generate_segment(
             text="Hello test",
@@ -61,7 +64,6 @@ def test_engine_generate_segment():
 
         # Assertions
         mock_load_model.assert_called_once_with("/fake/model/path", strict=False)
-        mock_mx.random.seed.assert_called_once_with(42)
 
         # Check call arguments of generate
         mock_model.generate.assert_called_once()

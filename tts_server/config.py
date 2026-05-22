@@ -1,7 +1,18 @@
 """Configuration settings for the standalone Qwen3 TTS MLX Server."""
 
-from typing import Set
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Resolve absolute path to the workspace root
+PACKAGE_DIR = Path(__file__).parent.resolve()
+WORKSPACE_ROOT = PACKAGE_DIR.parent.resolve()
+DEFAULT_GOLD_PATH = WORKSPACE_ROOT / "qwen3_tts_openai_output.wav"
+DEFAULT_GOLD_PATH_STR = (
+    str(DEFAULT_GOLD_PATH)
+    if DEFAULT_GOLD_PATH.exists()
+    else "qwen3_tts_openai_output.wav"
+)
 
 
 class TTSServerSettings(BaseSettings):
@@ -26,7 +37,8 @@ class TTSServerSettings(BaseSettings):
         "enthusiast. Speak with a professional yet conversational tone, ensuring "
         "high clarity and sharp articulation of technical terms. Maintain a "
         "steady, forward-moving pace with natural pauses for emphasis. Avoid "
-        "dramatic emotional shifts, don't whisper, don't emulate a dream, keep constant and natural; "
+        "dramatic emotional shifts, don't whisper, don't emulate a "
+        "dream, keep constant and natural; "
         "keep the energy focused, intelligent, and "
         "authoritative."
     )
@@ -35,13 +47,13 @@ class TTSServerSettings(BaseSettings):
     DEFAULT_REPETITION_PENALTY: float = 1.05
 
     # Gating & quality control settings
-    GOLD_REFERENCE_PATH: str = "qwen3_tts_openai_output.wav"
+    GOLD_REFERENCE_PATH: str = DEFAULT_GOLD_PATH_STR
     PITCH_TOLERANCE_HZ: float = 10.0
     SPEED_THRESHOLD: float = 13.0
     MAX_RETRIES: int = 20
 
     # Speakers natively supported by the CustomVoice model
-    SUPPORTED_SPEAKERS: Set[str] = {
+    SUPPORTED_SPEAKERS: set[str] = {
         "ryan",
         "aiden",
         "vivian",

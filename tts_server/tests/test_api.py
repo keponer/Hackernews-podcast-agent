@@ -2,16 +2,17 @@
 
 import io
 from unittest import mock
-from fastapi.testclient import TestClient
+
 import numpy as np
 import soundfile as sf
+from fastapi.testclient import TestClient
 
 from tts_server.api import app
 
 client = TestClient(app)
 
 
-def test_health_endpoint():
+def test_health_endpoint() -> None:
     """Verify that the health check endpoint returns 200 and valid JSON metadata."""
     response = client.get("/health")
     assert response.status_code == 200
@@ -23,7 +24,9 @@ def test_health_endpoint():
 
 @mock.patch("tts_server.api.load_gold_f0")
 @mock.patch("tts_server.api.GatedAudioSynthesizer")
-def test_speech_endpoint_success(mock_synth_class, mock_load_gold):
+def test_speech_endpoint_success(
+    mock_synth_class: mock.MagicMock, mock_load_gold: mock.MagicMock
+) -> None:
     """Verify that a valid speech request successfully outputs a WAV audio buffer."""
     mock_load_gold.return_value = 150.0
 
@@ -58,7 +61,9 @@ def test_speech_endpoint_success(mock_synth_class, mock_load_gold):
 
 
 @mock.patch("tts_server.api.GatedAudioSynthesizer")
-def test_speech_endpoint_error_handling(mock_synth_class):
+def test_speech_endpoint_error_handling(
+    mock_synth_class: mock.MagicMock,
+) -> None:
     """Verify that model generation errors correctly result in HTTP 500 error code."""
     with client:
         mock_synth = mock.MagicMock()
