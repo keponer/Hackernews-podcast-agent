@@ -1,5 +1,8 @@
+import io
 import urllib.parse
+from pathlib import Path
 
+import pypdf
 import requests
 
 from src.config.settings import settings
@@ -26,12 +29,79 @@ class ScraperReaderClient(ScraperClient):
             logger.warning("Failed to parse URL for substitution: %s", e)
             return url
 
-    def scrape(self, url: str) -> ArticleContent:
-        if url.lower().endswith(".pdf"):
-            return ArticleContent(url=url, error="URL points to a PDF file")
+    def _rewrite_arxiv_url(self, url: str) -> str:
+        """Replace arXiv PDF URLs with abstract HTML pages to facilitate scraping."""
+        try:
+            parsed = urllib.parse.urlparse(url)
+            if "arxiv.org" in parsed.netloc.lower():
+                path = parsed.path
+                if path.startswith("/pdf/"):
+                    path = path.replace("/pdf/", "/abs/", 1)
+                if path.endswith(".pdf"):
+                    path = path[:-4]
+                parsed = parsed._replace(path=path)
+                return urllib.parse.urlunparse(parsed)
+            return url
+        except Exception as e:
+            logger.warning("Failed to parse arXiv URL for substitution: %s", e)
+            return url
 
+    def _scrape_pdf_locally(self, url: str) -> ArticleContent:
+        """Download and extract text from a PDF file locally using pypdf."""
+        try:
+            logger.info("Downloading PDF: %s", url)
+            response = requests.get(url, timeout=30)
+            response.raise_for_status()
+
+            # Use pypdf to extract text
+            pdf_file = io.BytesIO(response.content)
+            reader = pypdf.PdfReader(pdf_file)
+
+            text_parts = []
+            # Read first N pages to avoid massive text (e.g. limit to 15 pages)
+            max_pages = 15
+            num_pages = len(reader.pages)
+            pages_to_read = min(num_pages, max_pages)
+
+            for i in range(pages_to_read):
+                page_text = reader.pages[i].extract_text()
+                if page_text:
+                    text_parts.append(page_text)
+
+            text = "\n\n".join(text_parts).strip()
+
+            if not text:
+                return ArticleContent(url=url, error="PDF contains no extractable text")
+
+            # Attempt to get document title from metadata
+            title = ""
+            if reader.metadata and reader.metadata.title:
+                title = reader.metadata.title
+            if not title:
+                # Fallback to filename slug
+                parsed = urllib.parse.urlparse(url)
+                title = (
+                    Path(parsed.path).stem.replace("-", " ").replace("_", " ").title()
+                )
+
+            logger.info(
+                "Successfully extracted %d characters from PDF %s", len(text), url
+            )
+            return ArticleContent(url=url, title=title, text=text)
+
+        except Exception as e:
+            logger.error("Failed to scrape PDF locally %s: %s", url, e)
+            return ArticleContent(url=url, error=f"PDF extraction failed: {str(e)}")
+
+    def scrape(self, url: str) -> ArticleContent:
         # Substitute X/Twitter URLs
         url = self._substitute_twitter_url(url)
+
+        # Substitute arXiv PDF URLs with abstract pages
+        url = self._rewrite_arxiv_url(url)
+
+        if url.lower().endswith(".pdf"):
+            return self._scrape_pdf_locally(url)
 
         # Construct the reader url (e.g., http://localhost:3000/https://google.com)
         base_url = settings.READER_URL.rstrip("/")

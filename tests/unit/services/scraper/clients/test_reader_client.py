@@ -35,12 +35,18 @@ def test_scrape_success(mock_get: MagicMock, client: ScraperReaderClient) -> Non
     )
 
 
-def test_scrape_pdf_error(client: ScraperReaderClient) -> None:
+@patch("src.services.scraper.clients.reader_client.requests.get")
+def test_scrape_pdf_download_error(
+    mock_get: MagicMock, client: ScraperReaderClient
+) -> None:
+    mock_get.side_effect = RequestException("Connection refused")
+
     result = client.scrape("http://example.com/file.pdf")
 
     assert isinstance(result, ArticleContent)
     assert result.url == "http://example.com/file.pdf"
-    assert result.error == "URL points to a PDF file"
+    assert result.error is not None
+    assert "PDF extraction failed" in result.error
 
 
 @patch("src.services.scraper.clients.reader_client.requests.get")
@@ -125,3 +131,55 @@ def test_scrape_twitter_url_substitution(
     mock_get.assert_called_once_with(
         expected_reader_url, headers={"X-Respond-With": "markdown"}, timeout=30
     )
+
+
+def test_rewrite_arxiv_url(client: ScraperReaderClient) -> None:
+    # Test typical PDF URLs
+    assert (
+        client._rewrite_arxiv_url("https://arxiv.org/pdf/2403.12345.pdf")
+        == "https://arxiv.org/abs/2403.12345"
+    )
+    assert (
+        client._rewrite_arxiv_url("https://arxiv.org/pdf/2403.12345")
+        == "https://arxiv.org/abs/2403.12345"
+    )
+    # Test old style arXiv category PDF URL
+    assert (
+        client._rewrite_arxiv_url("https://arxiv.org/pdf/math/0102030.pdf")
+        == "https://arxiv.org/abs/math/0102030"
+    )
+    # Test non-arxiv URLs remain unchanged
+    assert (
+        client._rewrite_arxiv_url("https://example.com/pdf/test.pdf")
+        == "https://example.com/pdf/test.pdf"
+    )
+
+
+@patch("src.services.scraper.clients.reader_client.requests.get")
+def test_scrape_pdf_locally_success(
+    mock_get: MagicMock, client: ScraperReaderClient
+) -> None:
+    mock_response = MagicMock()
+    mock_response.content = b"PDF-1.4 mock bytes"
+    mock_response.raise_for_status.return_value = None
+    mock_get.return_value = mock_response
+
+    # Mock pypdf.PdfReader
+    mock_reader = MagicMock()
+    mock_page = MagicMock()
+    mock_page.extract_text.return_value = "Extracted text content from PDF page."
+    mock_reader.pages = [mock_page]
+    mock_reader.metadata.title = "Sample Document Title"
+
+    with patch(
+        "src.services.scraper.clients.reader_client.pypdf.PdfReader",
+        return_value=mock_reader,
+    ):
+        result = client.scrape("http://example.com/document.pdf")
+
+        assert isinstance(result, ArticleContent)
+        assert result.url == "http://example.com/document.pdf"
+        assert result.title == "Sample Document Title"
+        assert result.text == "Extracted text content from PDF page."
+        assert result.error is None
+        mock_get.assert_called_once_with("http://example.com/document.pdf", timeout=30)
