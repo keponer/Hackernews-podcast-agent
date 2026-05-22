@@ -7,12 +7,14 @@ Requires RUN_LLM_FUNCTIONAL_TESTS=true and a running TTS server.
 
 import json
 import os
+from collections.abc import Generator
 from pathlib import Path
 
 import pytest
 
 from src.services.scriptwriter.models import PodcastScript
 from src.services.tts.models import AudioFile
+from src.services.tts.server_manager import manage_tts_server
 from src.services.tts.service import generate_story_audio
 
 # Directory containing our persistent script fixtures
@@ -37,8 +39,16 @@ AUDIO_RESULT_DIR = (
 )
 
 
+@pytest.fixture(scope="module")
+def tts_server_lifecycle() -> Generator[None, None, None]:
+    """Ensure the local TTS server is running and healthy for all functional tests."""
+    with manage_tts_server():
+        yield
+
+
 @pytest.mark.functional
 @pytest.mark.skipif(not RUN_FUNCTIONAL, reason="RUN_LLM_FUNCTIONAL_TESTS not enabled")
+@pytest.mark.usefixtures("tts_server_lifecycle")
 @pytest.mark.parametrize("fixture_path", get_script_fixtures())
 def test_tts_generation_from_fixtures(fixture_path: Path) -> None:
     """Verify that each script fixture can be converted to audio and save result."""
@@ -51,7 +61,7 @@ def test_tts_generation_from_fixtures(fixture_path: Path) -> None:
     script = PodcastScript(**data)
 
     # Act: Generate audio
-    # Note: This requires the local TTS server to be running
+    # Note: The server lifecycle is managed automatically by the module fixture
     audio = generate_story_audio(script)
 
     # Assert
