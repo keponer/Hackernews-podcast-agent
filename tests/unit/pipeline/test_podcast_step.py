@@ -86,6 +86,7 @@ def test_generate_podcasts_success(
     assert len(result.story_scripts) == 1
     assert result.story_scripts[0] == mock_podcast_script
     assert result.roundup_script == mock_roundup_script
+    assert result.story_summaries == {1: "Hook"}
 
 
 def test_generate_podcasts_no_scripts_fails(

@@ -24,3 +24,4 @@ class GeneratedScripts(BaseModel):
 
     story_scripts: list[PodcastScript] = []
     roundup_script: RoundupScript
+    story_summaries: dict[int, str] = {}

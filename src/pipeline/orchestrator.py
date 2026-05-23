@@ -71,7 +71,11 @@ async def run_weekly_pipeline(story_count: int = 10) -> list[AudioFile]:
             if compressed_files:
                 # Phase 5: Telegram Delivery
                 logger.info("--- Phase 5: Telegram Delivery ---")
-                await deliver_episodes(compressed_files)
+                await deliver_episodes(
+                    compressed_files=compressed_files,
+                    content_data=content_data,
+                    story_summaries=podcast_scripts.story_summaries,
+                )
             else:
                 logger.warning("No compressed files generated. Skipping delivery.")
 
