@@ -13,25 +13,36 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-async def run_weekly_pipeline(story_count: int = 10) -> list[AudioFile]:
+async def run_weekly_pipeline(
+    story_count: int = 10, use_dashboard: bool = False
+) -> list[AudioFile]:
     """Executes the deterministic weekly podcast generation pipeline."""
+    tracker = None
+    if use_dashboard:
+        from src.pipeline.tracker import PipelineTracker
+        from src.utils.logger import configure_tracker_logging
+
+        tracker = PipelineTracker(story_count)
+        configure_tracker_logging(tracker)
+        tracker.start()
+
     logger.info("Starting HackerNews Pipeline for %d stories...", story_count)
 
     try:
         # Phase 1: Collecting Content
         logger.info("--- Phase 1: Collecting Content ---")
-        content_data = collect_content(story_count)
+        content_data = collect_content(story_count, tracker=tracker)
         if not content_data:
             logger.error("No content collected. Halting pipeline.")
             return []
 
         # Phase 2: Generating Podcast Scripts
         logger.info("--- Phase 2: Generating Podcast Scripts ---")
-        podcast_scripts = generate_podcasts(content_data)
+        podcast_scripts = generate_podcasts(content_data, tracker=tracker)
 
         # Phase 3: Synthesizing Audio
         logger.info("--- Phase 3: Synthesizing Audio ---")
-        audio_files = generate_audio(podcast_scripts)
+        audio_files = generate_audio(podcast_scripts, tracker=tracker)
 
         if audio_files:
             # Determine versioned output directory: podcast_(week)_(year)_(iteration)
@@ -66,7 +77,7 @@ async def run_weekly_pipeline(story_count: int = 10) -> list[AudioFile]:
 
             # Phase 4: Compressing Audio (For delivery only)
             logger.info("--- Phase 4: Compressing Audio for Delivery ---")
-            compressed_files = compress_audio_files(audio_files)
+            compressed_files = compress_audio_files(audio_files, tracker=tracker)
 
             if compressed_files:
                 # Phase 5: Telegram Delivery
@@ -75,6 +86,7 @@ async def run_weekly_pipeline(story_count: int = 10) -> list[AudioFile]:
                     compressed_files=compressed_files,
                     content_data=content_data,
                     story_summaries=podcast_scripts.story_summaries,
+                    tracker=tracker,
                 )
             else:
                 logger.warning("No compressed files generated. Skipping delivery.")
@@ -93,3 +105,6 @@ async def run_weekly_pipeline(story_count: int = 10) -> list[AudioFile]:
             exc_info=True,
         )
         raise
+    finally:
+        if tracker:
+            tracker.stop()

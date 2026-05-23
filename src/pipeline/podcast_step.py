@@ -1,4 +1,4 @@
-"""Pipeline Step 2: Podcast Generation."""
+from typing import Any
 
 from src.pipeline.models import GeneratedScripts, StoryContent
 from src.services.hackernews.models import Comment
@@ -29,11 +29,14 @@ def _format_comments_text(comments: list[Comment]) -> str:
     return "\n".join(text_blocks)
 
 
-def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
+def generate_podcasts(
+    content_data: list[StoryContent], tracker: Any = None
+) -> GeneratedScripts:
     """Phase 2: Summarize content and generate scripts via local LLM.
 
     Args:
         content_data: List of StoryContent payloads from Phase 1.
+        tracker: Optional progress tracker dashboard.
 
     Returns:
         GeneratedScripts containing the single roundup and list of story scripts.
@@ -47,6 +50,8 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
         logger.info(
             "--- Generating Script: [%d] %s ---", item.story.id, item.story.title
         )
+        if tracker:
+            tracker.update_status(item.story.id, "summary", "Summarizing")
 
         # 1. Summarize Article
         article_summary = None
@@ -123,9 +128,14 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
                 summary="The community has not discussed this item yet.",
             )
 
+        if tracker:
+            tracker.update_status(item.story.id, "summary", "✅ Done")
+
         # 3. Generate Single-story Podcast Script
         if article_summary and comments_summary:
             try:
+                if tracker:
+                    tracker.update_status(item.story.id, "script", "Generating")
                 logger.info("Generating podcast script for story %d", item.story.id)
                 script = generate_story_script(
                     story_id=item.story.id,
@@ -141,17 +151,28 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
                     len(script.dialogue),
                     total_words,
                 )
+                if tracker:
+                    tracker.update_status(
+                        item.story.id, "script", f"✅ {total_words} words"
+                    )
             except Exception as e:
                 logger.error(
                     "Failed to generate podcast script for story %d: %s",
                     item.story.id,
                     e,
                 )
+                if tracker:
+                    tracker.update_status(item.story.id, "script", "❌ Failed")
+        else:
+            if tracker:
+                tracker.update_status(item.story.id, "script", "❌ Missing Summary")
 
     # 4. Generate Roundup Script from compiled story scripts
     logger.info(
         "Generating weekly roundup script from %d story scripts", len(story_scripts)
     )
+    if tracker:
+        tracker.update_roundup_status("script", "Generating")
     roundup = None
     if story_scripts:
         try:
@@ -163,12 +184,18 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
                 len(roundup.dialogue),
                 total_words,
             )
+            if tracker:
+                tracker.update_roundup_status("script", f"✅ {total_words} words")
         except Exception as e:
             logger.error("Failed to generate roundup script: %s", e)
+            if tracker:
+                tracker.update_roundup_status("script", "❌ Failed")
             raise RuntimeError(
                 f"Roundup script generation failed permanently: {e}"
             ) from e
     else:
+        if tracker:
+            tracker.update_roundup_status("script", "❌ Failed")
         raise RuntimeError("No valid story scripts were generated. Halting pipeline.")
 
     logger.info("Phase 2 complete! Prepared %d story scripts.", len(story_scripts))

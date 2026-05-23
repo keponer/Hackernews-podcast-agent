@@ -1,6 +1,7 @@
 import asyncio
 import datetime
 import html
+from typing import Any
 
 from src.config.telegram_settings import telegram_settings
 from src.pipeline.models import StoryContent
@@ -119,6 +120,7 @@ async def deliver_episodes(
     compressed_files: list[CompressedAudio],
     content_data: list[StoryContent] | None = None,
     story_summaries: dict[int, str] | None = None,
+    tracker: Any = None,
 ) -> None:
     """
     Delivers the generated podcast episodes to the configured Telegram channel.
@@ -152,6 +154,12 @@ async def deliver_episodes(
     year, week, _ = datetime.datetime.now().isocalendar()
 
     for i, audio in enumerate(compressed_files):
+        if tracker:
+            if audio.story_id is None:
+                tracker.update_roundup_status("delivery", "Delivering")
+            else:
+                tracker.update_status(audio.story_id, "delivery", "Delivering")
+
         caption = None
 
         if audio.story_id is None:
@@ -189,13 +197,27 @@ async def deliver_episodes(
 
         logger.info("[%d/%d] Delivering: %s", i + 1, len(compressed_files), title)
 
-        await publisher.publish_audio(
-            audio_bytes=audio.audio_bytes,
-            filename=audio.filename,
-            title=title,
-            performer="HN Weekly Podcast",
-            caption=caption,
-        )
+        try:
+            await publisher.publish_audio(
+                audio_bytes=audio.audio_bytes,
+                filename=audio.filename,
+                title=title,
+                performer="HN Weekly Podcast",
+                caption=caption,
+            )
+            if tracker:
+                if audio.story_id is None:
+                    tracker.update_roundup_status("delivery", "✅ Sent")
+                else:
+                    tracker.update_status(audio.story_id, "delivery", "✅ Sent")
+        except Exception as e:
+            logger.error("Failed to deliver audio: %s", e)
+            if tracker:
+                if audio.story_id is None:
+                    tracker.update_roundup_status("delivery", "❌ Failed")
+                else:
+                    tracker.update_status(audio.story_id, "delivery", "❌ Failed")
+            raise
 
         # 2-second sleep between uploads to avoid rate limits as requested
         if i < len(compressed_files) - 1:
