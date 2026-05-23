@@ -72,6 +72,28 @@ Alternatively, you can run the CLI script directly to customize the number of st
 python -m src.main --stories 5
 ```
 
+### Console Progress Dashboard
+
+By default, running the pipeline from an interactive terminal activates a beautiful, live-updating progress dashboard (powered by the `rich` library). It tracks each story's status through all pipeline phases:
+* **Scrape / Comments**: Status of URL scraping and fetching HackerNews comments.
+* **Summary / Script**: Article and comments summarization status, along with the dialogue turn and word count.
+* **Audio (TTS)**: TTS synthesis audio status, with file size and estimated duration.
+* **MP3 & Deliver**: MP3 compression ratio and Telegram upload delivery status.
+
+#### Customizing the Dashboard
+* Run with the dashboard explicitly enabled:
+  ```bash
+  python -m src.main --dashboard
+  ```
+* Run with the dashboard disabled (showing standard scrolling logs):
+  ```bash
+  python -m src.main --no-dashboard
+  ```
+
+#### Persistent Logs
+Even with the dashboard active, the full raw logs (including detailed `DEBUG` and `INFO` outputs) are preserved in a local file at:
+`output/pipeline.log`
+
 ### Development
 
 The project uses a `Makefile` to standardize development tasks:
