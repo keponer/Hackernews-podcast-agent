@@ -213,6 +213,12 @@ flowchart LR
   - [x] Automatically spawn background server if offline
   - [x] Wait for server to report healthy before starting synthesis
   - [x] Ensure spawned server process is terminated cleanly upon completion
+- [x] **Rich Console Progress Dashboard**
+  - [x] Integrate `rich` library and implement `PipelineTracker` with live layouts
+  - [x] Implement dynamic logger redirection to capture stdout logs while retaining full logging in `output/pipeline.log`
+  - [x] Integrate real-time progress reporting in all pipeline stages
+  - [x] Add `--dashboard` / `--no-dashboard` flags with auto TTY detection to `main.py`
+  - [x] Add unit tests for the tracker and logger configuration
 
 
 ---
