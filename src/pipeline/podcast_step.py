@@ -41,6 +41,7 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
     logger.info("Phase 2: Generating Podcast Scripts for %d stories", len(content_data))
 
     story_scripts: list[PodcastScript] = []
+    story_summaries: dict[int, str] = {}
 
     for item in content_data:
         logger.info(
@@ -80,6 +81,9 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
                 key_points=["The linked article could not be retrieved."],
                 summary="No content was available to synthesize.",
             )
+
+        if article_summary:
+            story_summaries[item.story.id] = article_summary.hook
 
         # 2. Summarize Comments
         comments_summary = None
@@ -168,4 +172,8 @@ def generate_podcasts(content_data: list[StoryContent]) -> GeneratedScripts:
         raise RuntimeError("No valid story scripts were generated. Halting pipeline.")
 
     logger.info("Phase 2 complete! Prepared %d story scripts.", len(story_scripts))
-    return GeneratedScripts(story_scripts=story_scripts, roundup_script=roundup)
+    return GeneratedScripts(
+        story_scripts=story_scripts,
+        roundup_script=roundup,
+        story_summaries=story_summaries,
+    )

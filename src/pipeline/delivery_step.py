@@ -1,7 +1,9 @@
 import asyncio
 import datetime
+import html
 
 from src.config.telegram_settings import telegram_settings
+from src.pipeline.models import StoryContent
 from src.services.audio_converter.models import CompressedAudio
 from src.services.telegram.client import TelegramPublisher
 from src.utils.logger import get_logger
@@ -9,12 +11,122 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-async def deliver_episodes(compressed_files: list[CompressedAudio]) -> None:
+def build_roundup_caption(
+    week: int,
+    stories: list[tuple[str, str | None, str, int, str]],
+) -> str:
+    """Build a rich, HTML-formatted Telegram caption for the weekly roundup.
+
+    Args:
+        week: Calendar week number.
+        stories: List of tuples (title, url, hn_url, story_id, summary).
+
+    Returns:
+        HTML string caption fitting within Telegram's 1024-character limit.
+    """
+    caption_header = (
+        f"<b>Weekly Roundup - Week {week}</b>\n\n"
+        f"Here are the top stories covered in this week's roundup:\n\n"
+    )
+
+    items = []
+    for i, (title, url, hn_url, _, summary) in enumerate(stories, 1):
+        escaped_title = html.escape(title)
+        escaped_summary = html.escape(summary) if summary else ""
+
+        # Limit summary length per story to keep the entire block compact
+        if len(escaped_summary) > 80:
+            escaped_summary = escaped_summary[:77] + "..."
+
+        title_link = f'<a href="{url}">{escaped_title}</a>' if url else escaped_title
+        hn_link = f'<a href="{hn_url}">Discussion</a>'
+
+        item = f"{i}. {title_link} ({hn_link})"
+        if escaped_summary:
+            item += f"\n   <i>{escaped_summary}</i>"
+        items.append(item)
+
+    caption = caption_header + "\n".join(items)
+
+    # If the caption exceeds 1000 characters (safe buffer below 1024 limit),
+    # rebuild it in a highly compact format without any summaries
+    if len(caption) > 1000:
+        items_no_summary = []
+        for i, (title, url, hn_url, _, _) in enumerate(stories, 1):
+            escaped_title = html.escape(title)
+            title_link = (
+                f'<a href="{url}">{escaped_title}</a>' if url else escaped_title
+            )
+            hn_link = f'<a href="{hn_url}">Discussion</a>'
+            items_no_summary.append(f"{i}. {title_link} ({hn_link})")
+        caption = caption_header + "\n".join(items_no_summary)
+
+    # If it is still too long, truncate items one by one and add ellipsis
+    if len(caption) > 1000:
+        while len(caption) > 950 and items_no_summary:
+            items_no_summary.pop()
+            caption = caption_header + "\n".join(items_no_summary) + "\n..."
+
+    return caption
+
+
+def build_story_caption(
+    title: str,
+    url: str | None,
+    hn_url: str,
+    summary: str,
+) -> str:
+    """Build a rich, HTML-formatted Telegram caption for an individual story.
+
+    Args:
+        title: The story title.
+        url: The original article URL.
+        hn_url: The Hacker News discussion thread URL.
+        summary: A 1-sentence summary or hook.
+
+    Returns:
+        HTML string caption fitting within Telegram's 1024-character limit.
+    """
+    escaped_title = html.escape(title)
+    escaped_summary = html.escape(summary) if summary else ""
+
+    title_link = f'<a href="{url}">{escaped_title}</a>' if url else escaped_title
+    hn_link = f'<a href="{hn_url}">Hacker News Discussion</a>'
+
+    caption = f"<b>{title_link}</b>\n\n"
+    if escaped_summary:
+        caption += f"<i>{escaped_summary}</i>\n\n"
+    caption += f"💬 {hn_link}"
+
+    # Truncate summary if total caption length exceeds 1000 characters
+    if len(caption) > 1000:
+        # Subtract 3 for the '...' ellipsis we append
+        base_len = len(f"<b>{title_link}</b>\n\n<i></i>\n\n💬 {hn_link}") + 3
+        allowed_len = 1000 - base_len
+        if allowed_len > 10:
+            caption = (
+                f"<b>{title_link}</b>\n\n"
+                f"<i>{escaped_summary[:allowed_len]}...</i>\n\n"
+                f"💬 {hn_link}"
+            )
+        else:
+            caption = f"<b>{title_link}</b>\n\n💬 {hn_link}"
+
+    return caption
+
+
+async def deliver_episodes(
+    compressed_files: list[CompressedAudio],
+    content_data: list[StoryContent] | None = None,
+    story_summaries: dict[int, str] | None = None,
+) -> None:
     """
     Delivers the generated podcast episodes to the configured Telegram channel.
 
-    This step iterates through the compressed audio files and uploads each to Telegram
-    if delivery is enabled in settings.
+    This step iterates through the compressed audio files and uploads each to
+    Telegram if delivery is enabled in settings. If content_data and
+    story_summaries are provided, rich HTML show notes and captions are
+    compiled and uploaded as well.
     """
     if not telegram_settings.ENABLE_TELEGRAM_DELIVERY:
         logger.info("Telegram delivery is disabled. Skipping delivery step.")
@@ -40,13 +152,40 @@ async def deliver_episodes(compressed_files: list[CompressedAudio]) -> None:
     year, week, _ = datetime.datetime.now().isocalendar()
 
     for i, audio in enumerate(compressed_files):
-        # Determine the title based on whether it's a roundup or individual story
+        caption = None
+
         if audio.story_id is None:
             # It's a roundup
             title = f"Weekly Roundup - Week {week}"
+            if content_data:
+                stories_info = []
+                for item in content_data:
+                    s_id = item.story.id
+                    s_title = item.story.title
+                    s_url = item.story.url
+                    s_hn_url = f"https://news.ycombinator.com/item?id={s_id}"
+                    s_summary = ""
+                    if story_summaries and s_id in story_summaries:
+                        s_summary = story_summaries[s_id]
+                    stories_info.append((s_title, s_url, s_hn_url, s_id, s_summary))
+                caption = build_roundup_caption(week, stories_info)
         else:
             # It's an individual story episode
             title = audio.title
+            if content_data:
+                matching_item = next(
+                    (item for item in content_data if item.story.id == audio.story_id),
+                    None,
+                )
+                if matching_item:
+                    s_url = matching_item.story.url
+                    s_hn_url = f"https://news.ycombinator.com/item?id={audio.story_id}"
+                    s_summary = ""
+                    if story_summaries and audio.story_id in story_summaries:
+                        s_summary = story_summaries[audio.story_id]
+                    caption = build_story_caption(
+                        matching_item.story.title, s_url, s_hn_url, s_summary
+                    )
 
         logger.info("[%d/%d] Delivering: %s", i + 1, len(compressed_files), title)
 
@@ -55,6 +194,7 @@ async def deliver_episodes(compressed_files: list[CompressedAudio]) -> None:
             filename=audio.filename,
             title=title,
             performer="HN Weekly Podcast",
+            caption=caption,
         )
 
         # 2-second sleep between uploads to avoid rate limits as requested
