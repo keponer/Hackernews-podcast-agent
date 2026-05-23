@@ -17,6 +17,10 @@ async def run_weekly_pipeline(
     story_count: int = 10, use_dashboard: bool = False
 ) -> list[AudioFile]:
     """Executes the deterministic weekly podcast generation pipeline."""
+    from src.utils.logger import configure_file_logging
+
+    configure_file_logging()
+
     tracker = None
     if use_dashboard:
         from src.pipeline.tracker import PipelineTracker
