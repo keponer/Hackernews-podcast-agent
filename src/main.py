@@ -22,15 +22,35 @@ async def main_async() -> int:
             f"Number of top stories to process (default: {settings.TOP_STORIES_COUNT})"
         ),
     )
+    # TTY auto-detection for default dashboard setting
+    default_dashboard = sys.stdout.isatty()
+    parser.add_argument(
+        "--dashboard",
+        action="store_true",
+        default=default_dashboard,
+        help=(
+            "Enable the Rich console progress dashboard "
+            "(default: True if run in a TTY)"
+        ),
+    )
+    parser.add_argument(
+        "--no-dashboard",
+        action="store_false",
+        dest="dashboard",
+        help="Disable the Rich console progress dashboard and show standard logs",
+    )
 
     args = parser.parse_args()
     story_count = args.stories
+    use_dashboard = args.dashboard
 
     logger.info("Starting HackerNews Podcast Agent CLI")
     logger.info("Starting pipeline to process top %d stories", story_count)
 
     try:
-        audio_files = await run_weekly_pipeline(story_count=story_count)
+        audio_files = await run_weekly_pipeline(
+            story_count=story_count, use_dashboard=use_dashboard
+        )
         if audio_files:
             logger.info("Podcast generation successful! Generated files:")
             for audio in audio_files:
