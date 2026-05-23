@@ -5,21 +5,20 @@ from typing import Any
 from src.config.settings import settings
 
 _loggers: list[logging.Logger] = []
+_active_tracker_handler: logging.Handler | None = None
+_active_file_handler: logging.FileHandler | None = None
 
 
 class TrackerLogHandler(logging.Handler):
-    """Custom logging handler that writes to a file and feeds log messages
-    to a pipeline tracker's display buffer.
+    """Custom logging handler that feeds log messages to a pipeline tracker's
+    display buffer.
     """
 
-    def __init__(self, tracker: Any, file_handler: logging.FileHandler | None = None):
+    def __init__(self, tracker: Any) -> None:
         super().__init__()
         self.tracker = tracker
-        self.file_handler = file_handler
 
     def emit(self, record: logging.LogRecord) -> None:
-        if self.file_handler:
-            self.file_handler.emit(record)
         try:
             msg = record.getMessage()
             self.tracker.add_log(msg, record.levelname)
@@ -27,20 +26,48 @@ class TrackerLogHandler(logging.Handler):
             pass
 
 
-def configure_tracker_logging(
-    tracker: Any, log_file_path: str = "output/pipeline.log"
-) -> None:
-    """Redirects all logger outputs to the pipeline progress tracker and a log file.
+def configure_tracker_logging(tracker: Any) -> None:
+    """Redirects all console logger outputs to the pipeline progress tracker.
 
     Clears the standard console stdout StreamHandlers from all registered
-    loggers and adds a TrackerLogHandler.
+    loggers and adds a TrackerLogHandler. Leaves any FileHandlers intact.
     """
-    # Create directory for log file if it does not exist
+    global _active_tracker_handler
+
+    tracker_handler = TrackerLogHandler(tracker)
+    tracker_handler.setLevel(logging.INFO)
+
+    _active_tracker_handler = tracker_handler
+
+    # Remove standard StreamHandlers (but not FileHandlers) from root logger
+    for h in list(logging.root.handlers):
+        if isinstance(h, logging.StreamHandler) and not isinstance(
+            h, logging.FileHandler
+        ):
+            logging.root.removeHandler(h)
+    logging.root.addHandler(tracker_handler)
+
+    # Remove standard StreamHandlers (but not FileHandlers) from registered loggers
+    for logger in _loggers:
+        for h in list(logger.handlers):
+            if isinstance(h, logging.StreamHandler) and not isinstance(
+                h, logging.FileHandler
+            ):
+                logger.removeHandler(h)
+        logger.addHandler(tracker_handler)
+
+
+def configure_file_logging(
+    log_file_path: str = "output/pipeline.log",
+) -> None:
+    """Adds a file handler to all registered loggers to save logs to a file,
+    while keeping the standard console stdout output.
+    """
+    global _active_file_handler
     from pathlib import Path
 
     Path(log_file_path).parent.mkdir(parents=True, exist_ok=True)
 
-    # Create the file handler
     file_formatter = logging.Formatter(
         "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
@@ -48,21 +75,16 @@ def configure_tracker_logging(
     file_handler.setFormatter(file_formatter)
     file_handler.setLevel(logging.DEBUG)
 
-    # Create the tracker handler
-    tracker_handler = TrackerLogHandler(tracker, file_handler)
-    tracker_handler.setLevel(logging.INFO)
+    _active_file_handler = file_handler
 
-    # Reconfigure the root logger
-    logging.root.setLevel(logging.DEBUG)
-    for h in list(logging.root.handlers):
-        logging.root.removeHandler(h)
-    logging.root.addHandler(tracker_handler)
+    logging.root.addHandler(file_handler)
 
-    # Reconfigure all registered loggers
     for logger in _loggers:
-        for h in list(logger.handlers):
-            logger.removeHandler(h)
-        logger.addHandler(tracker_handler)
+        has_file_handler = any(
+            isinstance(h, logging.FileHandler) for h in logger.handlers
+        )
+        if not has_file_handler:
+            logger.addHandler(file_handler)
 
 
 def get_logger(name: str, level: str | None = None) -> logging.Logger:
@@ -84,18 +106,24 @@ def get_logger(name: str, level: str | None = None) -> logging.Logger:
 
     logger.setLevel(log_level)
 
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setLevel(log_level)
-
-    formatter = logging.Formatter(
-        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-    )
-    handler.setFormatter(formatter)
-
-    logger.addHandler(handler)
-
     # Prevent propagation to the root logger to avoid double logging
     logger.propagate = False
+
+    if _active_tracker_handler:
+        logger.addHandler(_active_tracker_handler)
+    else:
+        handler = logging.StreamHandler(sys.stdout)
+        handler.setLevel(log_level)
+
+        formatter = logging.Formatter(
+            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+        )
+        handler.setFormatter(formatter)
+
+        logger.addHandler(handler)
+
+    if _active_file_handler:
+        logger.addHandler(_active_file_handler)
 
     _loggers.append(logger)
     return logger
