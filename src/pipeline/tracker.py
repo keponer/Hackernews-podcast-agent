@@ -182,11 +182,24 @@ class PipelineTracker:
         layout["body"].update(self.generate_table())
 
         # Logs panel
+        from pathlib import Path
+
+        from src.utils.logger import get_active_log_file_path
+
+        log_file = get_active_log_file_path()
+        if log_file:
+            try:
+                display_path = str(Path(log_file).relative_to(Path.cwd()))
+            except ValueError:
+                display_path = str(Path(log_file).name)
+        else:
+            display_path = "output/pipeline.log"
+
         log_content = "\n".join(self.logs)
         layout["footer"].update(
             Panel(
                 Text.from_markup(log_content),
-                title="Console Output (output/pipeline.log)",
+                title=f"Console Output ({display_path})",
                 style="grey50",
             )
         )

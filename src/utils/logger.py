@@ -58,13 +58,18 @@ def configure_tracker_logging(tracker: Any) -> None:
 
 
 def configure_file_logging(
-    log_file_path: str = "output/pipeline.log",
+    log_file_path: str | None = None,
 ) -> None:
     """Adds a file handler to all registered loggers to save logs to a file,
     while keeping the standard console stdout output.
     """
     global _active_file_handler
+    import datetime
     from pathlib import Path
+
+    if log_file_path is None:
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        log_file_path = str(Path(settings.OUTPUT_DIR) / f"pipeline_{timestamp}.log")
 
     Path(log_file_path).parent.mkdir(parents=True, exist_ok=True)
 
@@ -85,6 +90,13 @@ def configure_file_logging(
         )
         if not has_file_handler:
             logger.addHandler(file_handler)
+
+
+def get_active_log_file_path() -> str | None:
+    """Returns the path to the active log file if configure_file_logging was run."""
+    if _active_file_handler:
+        return _active_file_handler.baseFilename
+    return None
 
 
 def get_logger(name: str, level: str | None = None) -> logging.Logger:
