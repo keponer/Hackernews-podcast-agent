@@ -257,3 +257,73 @@ def test_generate_roundup_script_fails_if_no_scripts_generated() -> None:
             client.generate_roundup_script([])
 
         assert mock_structured_llm.invoke.call_count == 3
+
+
+def test_generate_story_script_reports_retry_to_tracker(
+    article_summary: ArticleSummary, comments_summary: CommentsSummary
+) -> None:
+    """Test generating a story script reports validation retry reason to the tracker."""
+    client = ScriptWriterRealClient()
+
+    with patch(
+        "src.services.scriptwriter.clients.real_client.get_local_llm"
+    ) as mock_get_llm:
+        mock_llm = MagicMock()
+        mock_structured_llm = MagicMock()
+        mock_get_llm.return_value = mock_llm
+        mock_llm.with_structured_output.return_value = mock_structured_llm
+
+        min_words = scriptwriter_settings.STORY_SCRIPT_MIN_WORDS
+        short_script = PodcastScript(
+            story_id=1,
+            title="Test",
+            dialogue=[DialogueTurn(speaker="Host", text="too short")],
+        )
+        good_script = PodcastScript(
+            story_id=1,
+            title="Test",
+            dialogue=[DialogueTurn(speaker="Host", text="word " * min_words)],
+        )
+        mock_structured_llm.invoke.side_effect = [short_script, good_script]
+
+        mock_tracker = MagicMock()
+        result = client.generate_story_script(
+            1, article_summary, comments_summary, tracker=mock_tracker
+        )
+
+        assert result == good_script
+        mock_tracker.update_status.assert_called_once_with(
+            1, "script", "Generating (Attempt 2/3: Too short (2 words))"
+        )
+
+
+def test_generate_roundup_script_reports_retry_to_tracker() -> None:
+    """Test generating a roundup script reports validation retry reason to
+    the tracker.
+    """
+    client = ScriptWriterRealClient()
+
+    with patch(
+        "src.services.scriptwriter.clients.real_client.get_local_llm"
+    ) as mock_get_llm:
+        mock_llm = MagicMock()
+        mock_structured_llm = MagicMock()
+        mock_get_llm.return_value = mock_llm
+        mock_llm.with_structured_output.return_value = mock_structured_llm
+
+        min_words = scriptwriter_settings.ROUNDUP_SCRIPT_MIN_WORDS
+        short_script = RoundupScript(
+            dialogue=[DialogueTurn(speaker="Host", text="too short")]
+        )
+        good_script = RoundupScript(
+            dialogue=[DialogueTurn(speaker="Host", text="word " * min_words)]
+        )
+        mock_structured_llm.invoke.side_effect = [short_script, good_script]
+
+        mock_tracker = MagicMock()
+        result = client.generate_roundup_script([], tracker=mock_tracker)
+
+        assert result == good_script
+        mock_tracker.update_roundup_status.assert_called_once_with(
+            "script", "Generating (Attempt 2/3: Too short (2 words))"
+        )

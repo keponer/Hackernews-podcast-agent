@@ -1,5 +1,7 @@
 """Mock implementation of the SummarizerClient for testing."""
 
+from typing import Any
+
 from src.services.summarizer.clients.client import SummarizerClient
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
 from src.utils.logger import get_logger
@@ -18,6 +20,8 @@ class SummarizerMockClient(SummarizerClient):
         self,
         title: str,
         text: str,  # noqa: ARG002
+        story_id: int | None = None,  # noqa: ARG002
+        tracker: Any = None,  # noqa: ARG002
     ) -> ArticleSummary:
         logger.info("MockClient: returning mock article summary for '%s'", title)
         return ArticleSummary(
@@ -45,6 +49,7 @@ class SummarizerMockClient(SummarizerClient):
         self,
         story_id: int,
         comments_text: str,  # noqa: ARG002
+        tracker: Any = None,  # noqa: ARG002
     ) -> CommentsSummary:
         logger.info(
             "MockClient: returning mock comments summary for story %d", story_id

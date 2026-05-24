@@ -63,7 +63,10 @@ def generate_podcasts(
                     len(item.article.text),
                 )
                 article_summary = summarize_article(
-                    title=item.story.title, text=item.article.text
+                    title=item.story.title,
+                    text=item.article.text,
+                    story_id=item.story.id,
+                    tracker=tracker,
                 )
                 logger.info(
                     "Successfully summarized article %d: Hook: '%s' (%d key points)",
@@ -101,7 +104,9 @@ def generate_podcasts(
                     len(comments_text),
                 )
                 comments_summary = summarize_comments(
-                    story_id=item.story.id, comments_text=comments_text
+                    story_id=item.story.id,
+                    comments_text=comments_text,
+                    tracker=tracker,
                 )
                 logger.info(
                     "Successfully summarized comments for story %d: "
@@ -141,6 +146,7 @@ def generate_podcasts(
                     story_id=item.story.id,
                     article_summary=article_summary,
                     comments_summary=comments_summary,
+                    tracker=tracker,
                 )
                 story_scripts.append(script)
                 total_words = sum(len(turn.text.split()) for turn in script.dialogue)
@@ -176,7 +182,9 @@ def generate_podcasts(
     roundup = None
     if story_scripts:
         try:
-            roundup = generate_roundup_script(story_scripts=story_scripts)
+            roundup = generate_roundup_script(
+                story_scripts=story_scripts, tracker=tracker
+            )
             total_words = sum(len(turn.text.split()) for turn in roundup.dialogue)
             logger.info(
                 "Successfully generated weekly roundup script: "
