@@ -1,6 +1,7 @@
 """Client interface for the Script Writer tool."""
 
 from abc import ABC, abstractmethod
+from typing import Any
 
 from src.services.scriptwriter.models import PodcastScript, RoundupScript
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
@@ -15,6 +16,7 @@ class ScriptWriterClient(ABC):
         story_id: int,
         article_summary: ArticleSummary,
         comments_summary: CommentsSummary,
+        tracker: Any = None,
     ) -> PodcastScript:
         """Generate a single-story podcast script.
 
@@ -22,6 +24,7 @@ class ScriptWriterClient(ABC):
             story_id: The HN story ID.
             article_summary: The ArticleSummary object.
             comments_summary: The CommentsSummary object.
+            tracker: Optional progress tracker dashboard.
 
         Returns:
             PodcastScript containing conversational dialogue.
@@ -30,12 +33,13 @@ class ScriptWriterClient(ABC):
 
     @abstractmethod
     def generate_roundup_script(
-        self, story_scripts: list[PodcastScript]
+        self, story_scripts: list[PodcastScript], tracker: Any = None
     ) -> RoundupScript:
         """Generate a summarized weekly roundup script.
 
         Args:
             story_scripts: The list of completed single-story PodcastScripts.
+            tracker: Optional progress tracker dashboard.
 
         Returns:
             RoundupScript containing the aggregated, fast-paced recap.

@@ -137,6 +137,32 @@ class TestSummarizerRealClientArticle:
         assert result == mock_article_summary
         assert mock_structured.invoke.call_count == 2
 
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_article_reports_retry_to_tracker(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_article_summary: ArticleSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.side_effect = [
+            RuntimeError("Fail 1"),
+            mock_article_summary,
+        ]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        mock_tracker = MagicMock()
+        result = client.summarize_article(
+            title="Test", text="X", story_id=123, tracker=mock_tracker
+        )
+
+        assert result == mock_article_summary
+        mock_tracker.update_status.assert_called_once_with(
+            123, "summary", "Summarizing (Attempt 2/3: Fail 1)"
+        )
+
 
 class TestSummarizerRealClientComments:
     @patch("src.services.summarizer.clients.real_client.get_local_llm")
@@ -238,6 +264,32 @@ class TestSummarizerRealClientComments:
 
         assert result == mock_comments_summary
         assert mock_structured.invoke.call_count == 2
+
+    @patch("src.services.summarizer.clients.real_client.get_local_llm")
+    def test_summarize_comments_reports_retry_to_tracker(
+        self,
+        mock_get_llm: MagicMock,
+        client: SummarizerRealClient,
+        mock_comments_summary: CommentsSummary,
+    ) -> None:
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.invoke.side_effect = [
+            RuntimeError("Fail comments"),
+            mock_comments_summary,
+        ]
+        mock_llm.with_structured_output.return_value = mock_structured
+        mock_get_llm.return_value = mock_llm
+
+        mock_tracker = MagicMock()
+        result = client.summarize_comments(
+            story_id=42, comments_text="x", tracker=mock_tracker
+        )
+
+        assert result == mock_comments_summary
+        mock_tracker.update_status.assert_called_once_with(
+            42, "summary", "Summarizing Comments (Attempt 2/3: Fail comments)"
+        )
 
     @patch("src.services.summarizer.clients.real_client.get_reduction_strategy")
     @patch("src.services.summarizer.clients.real_client.get_local_llm")

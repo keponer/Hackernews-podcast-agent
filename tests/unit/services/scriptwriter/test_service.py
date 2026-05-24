@@ -39,7 +39,9 @@ def test_generate_story_script(mock_get_client: MagicMock) -> None:
     )
 
     assert result == expected_script
-    mock_client.generate_story_script.assert_called_once_with(1, article, comments)
+    mock_client.generate_story_script.assert_called_once_with(
+        1, article, comments, tracker=None
+    )
 
 
 @patch("src.services.scriptwriter.service.get_client")
@@ -61,4 +63,4 @@ def test_generate_roundup_script(mock_get_client: MagicMock) -> None:
     result = generate_roundup_script(story_scripts=scripts)
 
     assert result == expected_script
-    mock_client.generate_roundup_script.assert_called_once_with(scripts)
+    mock_client.generate_roundup_script.assert_called_once_with(scripts, tracker=None)

@@ -4,6 +4,8 @@ Returns deterministic, realistic stub data without hitting any external API
 or local LLM server. Used when MOCK_SCRIPTWRITER_SERVICES=true.
 """
 
+from typing import Any
+
 from src.services.scriptwriter.clients.client import ScriptWriterClient
 from src.services.scriptwriter.models import DialogueTurn, PodcastScript, RoundupScript
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
@@ -20,9 +22,11 @@ class ScriptWriterMockClient(ScriptWriterClient):
         story_id: int,
         article_summary: ArticleSummary,
         comments_summary: CommentsSummary,
+        tracker: Any = None,
     ) -> PodcastScript:
         """Return a mock podcast script."""
         _ = comments_summary
+        _ = tracker
         logger.info("MOCK: Generating podcast script for story %d", story_id)
 
         title = (
@@ -41,7 +45,7 @@ class ScriptWriterMockClient(ScriptWriterClient):
         )
 
     def generate_roundup_script(
-        self, story_scripts: list[PodcastScript]
+        self, story_scripts: list[PodcastScript], tracker: Any = None  # noqa: ARG002
     ) -> RoundupScript:
         """Return a mock weekly roundup script."""
         logger.info("MOCK: Generating weekly roundup script")

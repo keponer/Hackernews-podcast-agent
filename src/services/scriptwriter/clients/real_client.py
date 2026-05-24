@@ -33,6 +33,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
         story_id: int,
         article_summary: ArticleSummary,
         comments_summary: CommentsSummary,
+        tracker: typing.Any = None,
     ) -> PodcastScript:
         """Generate a story script using the local LLM.
 
@@ -43,6 +44,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
             story_id: The HN story ID.
             article_summary: The ArticleSummary object.
             comments_summary: The CommentsSummary object.
+            tracker: Optional progress tracker dashboard.
 
         Returns:
             PodcastScript containing conversational dialogue.
@@ -65,12 +67,21 @@ class ScriptWriterRealClient(ScriptWriterClient):
         structured_llm = llm.with_structured_output(PodcastScript)
 
         max_turns_allowed = scriptwriter_settings.STORY_SCRIPT_MAX_TURNS + 5
+        reason = ""
         for attempt in range(3):
+            if tracker and attempt > 0:
+                reason_suffix = f": {reason}" if reason else ""
+                tracker.update_status(
+                    story_id,
+                    "script",
+                    f"Generating (Attempt {attempt + 1}/3{reason_suffix})",
+                )
+
             try:
                 raw_result = structured_llm.invoke(prompt)
 
                 if not raw_result:
-                    raise ValueError("LLM returned None or empty result")
+                    raise ValueError("LLM returned empty result")
 
                 result = typing.cast(PodcastScript, raw_result)
 
@@ -81,12 +92,15 @@ class ScriptWriterRealClient(ScriptWriterClient):
                     not turn.speaker or not turn.text for turn in result.dialogue
                 )
 
-                if (
-                    total_words >= scriptwriter_settings.STORY_SCRIPT_MIN_WORDS
-                    and len(result.dialogue) <= max_turns_allowed
-                    and result.title
-                    and not has_empty_turns
-                ):
+                if not result.title:
+                    reason = "Missing title"
+                elif has_empty_turns:
+                    reason = "Empty dialogue turns"
+                elif total_words < scriptwriter_settings.STORY_SCRIPT_MIN_WORDS:
+                    reason = f"Too short ({total_words} words)"
+                elif len(result.dialogue) > max_turns_allowed:
+                    reason = f"Too many turns ({len(result.dialogue)} turns)"
+                else:
                     logger.info(
                         "Story script result for %d: %s",
                         story_id,
@@ -96,14 +110,16 @@ class ScriptWriterRealClient(ScriptWriterClient):
                         "Story script generation complete for story %d", story_id
                     )
                     return result
+
                 logger.warning(
-                    "Attempt %d: Generated script for story %d is too short "
-                    "(%d words). Retrying...",
+                    "Attempt %d: Generated script for story %d failed validation (%s). "
+                    "Retrying...",
                     attempt + 1,
                     story_id,
-                    total_words,
+                    reason,
                 )
             except Exception as e:
+                reason = str(e)
                 logger.warning(
                     "Attempt %d: Failed to generate script for story %d: %s",
                     attempt + 1,
@@ -120,7 +136,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
         )
 
     def generate_roundup_script(
-        self, story_scripts: list[PodcastScript]
+        self, story_scripts: list[PodcastScript], tracker: typing.Any = None
     ) -> RoundupScript:
         """Generate a weekly roundup script using the local LLM.
 
@@ -130,6 +146,7 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
         Args:
             story_scripts: The list of completed single-story scripts.
+            tracker: Optional progress tracker dashboard.
 
         Returns:
             RoundupScript containing the aggregated, fast-paced recap.
@@ -157,12 +174,19 @@ class ScriptWriterRealClient(ScriptWriterClient):
         max_words_limit = int(scriptwriter_settings.ROUNDUP_SCRIPT_MAX_WORDS * 1.1)
         max_turns_allowed = scriptwriter_settings.ROUNDUP_SCRIPT_MAX_TURNS + 5
 
+        reason = ""
         for attempt in range(3):
+            if tracker and attempt > 0:
+                reason_suffix = f": {reason}" if reason else ""
+                tracker.update_roundup_status(
+                    "script", f"Generating (Attempt {attempt + 1}/3{reason_suffix})"
+                )
+
             try:
                 raw_result = structured_llm.invoke(prompt)
 
                 if not raw_result:
-                    raise ValueError("LLM returned None or empty result")
+                    raise ValueError("LLM returned empty result")
 
                 result = typing.cast(RoundupScript, raw_result)
 
@@ -176,11 +200,15 @@ class ScriptWriterRealClient(ScriptWriterClient):
 
                 attempts.append((result, total_words))
 
-                if (
-                    min_words <= total_words <= max_words_limit
-                    and total_turns <= max_turns_allowed
-                    and not has_empty_turns
-                ):
+                if total_words < min_words:
+                    reason = f"Too short ({total_words} words)"
+                elif total_words > max_words_limit:
+                    reason = f"Too long ({total_words} words)"
+                elif total_turns > max_turns_allowed:
+                    reason = f"Too many turns ({total_turns} turns)"
+                elif has_empty_turns:
+                    reason = "Empty dialogue turns"
+                else:
                     logger.info(
                         "Roundup script result: %s",
                         result.model_dump_json(),
@@ -189,17 +217,13 @@ class ScriptWriterRealClient(ScriptWriterClient):
                     return result
 
                 logger.warning(
-                    "Attempt %d: Generated roundup script validation failed "
-                    "(%d words, %d turns). Ideal range: (%d-%d words, max %d turns). "
+                    "Attempt %d: Generated roundup script validation failed (%s). "
                     "Retrying...",
                     attempt + 1,
-                    total_words,
-                    total_turns,
-                    min_words,
-                    max_words_limit,
-                    max_turns_allowed,
+                    reason,
                 )
             except Exception as e:
+                reason = str(e)
                 logger.warning(
                     "Attempt %d: Failed to generate weekly roundup script: %s",
                     attempt + 1,

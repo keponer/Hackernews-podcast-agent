@@ -21,7 +21,9 @@ def test_summarize_article_delegates_to_client(mock_get_client: MagicMock) -> No
     result = summarize_article(title="T", text="Full text.")
 
     mock_get_client.assert_called_once()
-    mock_client.summarize_article.assert_called_once_with("T", "Full text.")
+    mock_client.summarize_article.assert_called_once_with(
+        "T", "Full text.", story_id=None, tracker=None
+    )
     assert result == mock_result
 
 
@@ -56,7 +58,7 @@ def test_summarize_comments_delegates_to_client(mock_get_client: MagicMock) -> N
     result = summarize_comments(story_id=42, comments_text="comments")
 
     mock_get_client.assert_called_once()
-    mock_client.summarize_comments.assert_called_once_with(42, "comments")
+    mock_client.summarize_comments.assert_called_once_with(42, "comments", tracker=None)
     assert result == mock_result
 
 
