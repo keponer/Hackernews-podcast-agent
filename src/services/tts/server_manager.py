@@ -1,7 +1,9 @@
 """Lifecycle management for the local Text-to-Speech (TTS) server."""
 
 import contextlib
+import datetime
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -14,7 +16,7 @@ from urllib.parse import urlparse
 import requests
 
 from src.config.tts_settings import tts_settings
-from src.utils.logger import get_logger
+from src.utils.logger import get_active_log_file_path, get_logger
 
 logger = get_logger(__name__)
 
@@ -105,7 +107,17 @@ def manage_tts_server() -> Generator[None, None, None]:
     logger.info("Spawning standalone TTS server: %s", " ".join(cmd))
 
     # Redirect stdout/stderr to a log file for troubleshooting
-    log_file_path = project_root / "tts_server.log"
+    active_log = get_active_log_file_path()
+    timestamp = None
+    if active_log:
+        match = re.search(r"pipeline_(\d{8}_\d{6})\.log", active_log)
+        if match:
+            timestamp = match.group(1)
+
+    if not timestamp:
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    log_file_path = project_root / f"tts_server_{timestamp}.log"
     log_file: Any = None
     try:
         # We manually close log_file after Popen, so we cannot use 'with' context
