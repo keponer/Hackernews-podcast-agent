@@ -44,11 +44,11 @@ async def test_publish_audio_failure() -> None:
 
     with patch("src.services.telegram.client.Bot", return_value=mock_bot):
         publisher = TelegramPublisher(token="fake_token", channel_id="@fake_channel")
-        file_id = await publisher.publish_audio(
-            audio_bytes=b"fake_audio", filename="test.mp3", title="Test Title"
-        )
+        with pytest.raises(TelegramError):
+            await publisher.publish_audio(
+                audio_bytes=b"fake_audio", filename="test.mp3", title="Test Title"
+            )
 
-    assert file_id is None
     mock_bot.send_audio.assert_called_once()
 
 

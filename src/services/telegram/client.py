@@ -62,7 +62,7 @@ class TelegramPublisher:
 
             if not message.audio:
                 logger.error("Telegram API returned a message without audio.")
-                return None
+                raise ValueError("Telegram API returned a message without audio.")
 
             file_id = message.audio.file_id
             logger.info("Successfully published '%s'. File ID: %s", title, file_id)
@@ -70,7 +70,7 @@ class TelegramPublisher:
 
         except TelegramError as e:
             logger.error("Failed to publish audio to Telegram: %s", e)
-            return None
+            raise
         except Exception as e:
             logger.error("Unexpected error during Telegram publication: %s", e)
-            return None
+            raise
