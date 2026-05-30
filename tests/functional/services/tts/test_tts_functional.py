@@ -23,7 +23,7 @@ FIXTURE_DIR = (
 )
 
 # Toggle for running expensive/local-service functional tests
-RUN_FUNCTIONAL = os.getenv("RUN_LLM_FUNCTIONAL_TESTS", "true").lower() == "true"
+RUN_FUNCTIONAL = os.getenv("RUN_LLM_FUNCTIONAL_TESTS", "false").lower() == "true"
 
 
 def get_script_fixtures() -> list[Path]:

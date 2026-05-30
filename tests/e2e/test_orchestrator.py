@@ -1,10 +1,12 @@
-"""End-to-End test for the pipeline orchestrator."""
+import os
 
 import pytest
 
 from src.config.scriptwriter_settings import scriptwriter_settings
 from src.config.summarizer_settings import summarizer_settings
 from src.pipeline.orchestrator import run_weekly_pipeline
+
+RUN_FUNCTIONAL = os.getenv("RUN_LLM_FUNCTIONAL_TESTS", "false").lower() == "true"
 
 
 @pytest.fixture
@@ -37,6 +39,7 @@ def fast_generation_settings(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.e2e
 @pytest.mark.slow
+@pytest.mark.skipif(not RUN_FUNCTIONAL, reason="RUN_LLM_FUNCTIONAL_TESTS not enabled")
 @pytest.mark.usefixtures("fast_generation_settings")
 @pytest.mark.asyncio
 async def test_orchestrator_e2e_2_stories() -> None:
