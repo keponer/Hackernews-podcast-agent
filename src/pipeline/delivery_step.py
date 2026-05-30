@@ -197,27 +197,60 @@ async def deliver_episodes(
 
         logger.info("[%d/%d] Delivering: %s", i + 1, len(compressed_files), title)
 
-        try:
-            await publisher.publish_audio(
-                audio_bytes=audio.audio_bytes,
-                filename=audio.filename,
-                title=title,
-                performer="HN Weekly Podcast",
-                caption=caption,
-            )
+        max_attempts = telegram_settings.TELEGRAM_RETRY_ATTEMPTS
+        retry_delay = telegram_settings.TELEGRAM_RETRY_DELAY
+
+        for attempt in range(max_attempts):
             if tracker:
+                status_str = (
+                    "Delivering"
+                    if attempt == 0
+                    else f"Delivering (Attempt {attempt + 1}/{max_attempts})"
+                )
                 if audio.story_id is None:
-                    tracker.update_roundup_status("delivery", "✅ Sent")
+                    tracker.update_roundup_status("delivery", status_str)
                 else:
-                    tracker.update_status(audio.story_id, "delivery", "✅ Sent")
-        except Exception as e:
-            logger.error("Failed to deliver audio: %s", e)
-            if tracker:
-                if audio.story_id is None:
-                    tracker.update_roundup_status("delivery", "❌ Failed")
+                    tracker.update_status(audio.story_id, "delivery", status_str)
+
+            try:
+                await publisher.publish_audio(
+                    audio_bytes=audio.audio_bytes,
+                    filename=audio.filename,
+                    title=title,
+                    performer="HN Weekly Podcast",
+                    caption=caption,
+                )
+                if tracker:
+                    if audio.story_id is None:
+                        tracker.update_roundup_status("delivery", "✅ Sent")
+                    else:
+                        tracker.update_status(audio.story_id, "delivery", "✅ Sent")
+                break
+            except Exception as e:
+                logger.warning(
+                    "Attempt %d/%d failed to deliver audio '%s' to Telegram: %s",
+                    attempt + 1,
+                    max_attempts,
+                    title,
+                    e,
+                )
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(retry_delay)
                 else:
-                    tracker.update_status(audio.story_id, "delivery", "❌ Failed")
-            raise
+                    logger.error(
+                        "Failed to deliver audio '%s' after %d attempts: %s",
+                        title,
+                        max_attempts,
+                        e,
+                    )
+                    if tracker:
+                        if audio.story_id is None:
+                            tracker.update_roundup_status("delivery", "❌ Failed")
+                        else:
+                            tracker.update_status(
+                                audio.story_id, "delivery", "❌ Failed"
+                            )
+                    raise
 
         # 2-second sleep between uploads to avoid rate limits as requested
         if i < len(compressed_files) - 1:

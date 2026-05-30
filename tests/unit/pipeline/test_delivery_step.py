@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 
@@ -180,3 +180,110 @@ def test_build_captions_truncation_logic() -> None:
     ]
     caption_roundup = build_roundup_caption(week=1, stories=stories)
     assert len(caption_roundup) <= 1000
+
+
+@pytest.mark.asyncio
+async def test_deliver_episodes_retries_on_failure() -> None:
+    """Test that delivery retries configured times and raises on failure."""
+    with patch("src.pipeline.delivery_step.telegram_settings") as mock_settings:
+        mock_settings.ENABLE_TELEGRAM_DELIVERY = True
+        mock_settings.TELEGRAM_BOT_TOKEN = "token"
+        mock_settings.TELEGRAM_CHANNEL_ID = "@channel"
+        mock_settings.TELEGRAM_RETRY_ATTEMPTS = 3
+        mock_settings.TELEGRAM_RETRY_DELAY = 0.01
+
+        mock_publisher = MagicMock()
+        mock_publisher.publish_audio = AsyncMock(
+            side_effect=RuntimeError("Upload timed out")
+        )
+
+        files = [
+            CompressedAudio(
+                story_id=123,
+                title="Story 123",
+                audio_bytes=b"bytes",
+                filename="story.mp3",
+                bitrate="192k",
+            )
+        ]
+
+        mock_tracker = MagicMock()
+
+        with (
+            patch(
+                "src.pipeline.delivery_step.TelegramPublisher",
+                return_value=mock_publisher,
+            ),
+            patch(
+                "src.pipeline.delivery_step.asyncio.sleep", AsyncMock()
+            ) as mock_sleep,
+        ):
+            with pytest.raises(RuntimeError, match="Upload timed out"):
+                await deliver_episodes(files, tracker=mock_tracker)
+
+            # Check that publish_audio was called exactly 3 times
+            assert mock_publisher.publish_audio.call_count == 3
+
+            # Check that sleep was called 2 times (between 3 attempts)
+            assert mock_sleep.call_count == 2
+            mock_sleep.assert_has_calls([call(0.01), call(0.01)])
+
+            # Check tracker updates
+            mock_tracker.update_status.assert_any_call(123, "delivery", "Delivering")
+            mock_tracker.update_status.assert_any_call(
+                123, "delivery", "Delivering (Attempt 2/3)"
+            )
+            mock_tracker.update_status.assert_any_call(
+                123, "delivery", "Delivering (Attempt 3/3)"
+            )
+            mock_tracker.update_status.assert_any_call(123, "delivery", "❌ Failed")
+
+
+@pytest.mark.asyncio
+async def test_deliver_episodes_success_after_retry() -> None:
+    """Test that delivery succeeds if a subsequent retry succeeds."""
+    with patch("src.pipeline.delivery_step.telegram_settings") as mock_settings:
+        mock_settings.ENABLE_TELEGRAM_DELIVERY = True
+        mock_settings.TELEGRAM_BOT_TOKEN = "token"
+        mock_settings.TELEGRAM_CHANNEL_ID = "@channel"
+        mock_settings.TELEGRAM_RETRY_ATTEMPTS = 3
+        mock_settings.TELEGRAM_RETRY_DELAY = 0.01
+
+        mock_publisher = MagicMock()
+        mock_publisher.publish_audio = AsyncMock(
+            side_effect=[RuntimeError("Temporary Timeout"), "file_id_123"]
+        )
+
+        files = [
+            CompressedAudio(
+                story_id=123,
+                title="Story 123",
+                audio_bytes=b"bytes",
+                filename="story.mp3",
+                bitrate="192k",
+            )
+        ]
+
+        mock_tracker = MagicMock()
+
+        with (
+            patch(
+                "src.pipeline.delivery_step.TelegramPublisher",
+                return_value=mock_publisher,
+            ),
+            patch(
+                "src.pipeline.delivery_step.asyncio.sleep", AsyncMock()
+            ) as mock_sleep,
+        ):
+            await deliver_episodes(files, tracker=mock_tracker)
+
+            # Check that publish_audio was called exactly 2 times
+            assert mock_publisher.publish_audio.call_count == 2
+            mock_sleep.assert_called_once_with(0.01)
+
+            # Check tracker updates
+            mock_tracker.update_status.assert_any_call(123, "delivery", "Delivering")
+            mock_tracker.update_status.assert_any_call(
+                123, "delivery", "Delivering (Attempt 2/3)"
+            )
+            mock_tracker.update_status.assert_any_call(123, "delivery", "✅ Sent")
