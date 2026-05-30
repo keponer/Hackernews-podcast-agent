@@ -1,5 +1,6 @@
 """Unit tests for the TTS server lifecycle manager."""
 
+from typing import Any
 from unittest.mock import Mock, mock_open, patch
 
 import pytest
@@ -87,7 +88,7 @@ def test_manage_tts_server_offline_success(mocker: Mock) -> None:
     ]
 
     # Mock open for log file
-    mocker.patch("builtins.open", mock_open())
+    mocker.patch("pathlib.Path.open", mock_open())
 
     # Mock subprocess
     mock_process = Mock()
@@ -116,7 +117,7 @@ def test_manage_tts_server_offline_start_failure(mocker: Mock) -> None:
     mock_get.side_effect = Exception("Offline")
 
     # Mock open for log file
-    mocker.patch("builtins.open", mock_open())
+    mocker.patch("pathlib.Path.open", mock_open())
 
     # Mock subprocess that terminates immediately
     mock_process = Mock()
@@ -136,3 +137,87 @@ def test_manage_tts_server_offline_start_failure(mocker: Mock) -> None:
 
     # Clean up does not terminate the process if it has already exited
     mock_process.terminate.assert_not_called()
+
+
+@patch.object(tts_settings, "MOCK_TTS_SERVICES", False)
+@patch.object(tts_settings, "TTS_ENDPOINT", "http://localhost:8000/v1")
+def test_manage_tts_server_uses_pipeline_timestamp(mocker: Mock) -> None:
+    """Test manage_tts_server uses timestamp from active pipeline log file."""
+    mock_get = mocker.patch("requests.get")
+    mock_response_ok = Mock()
+    mock_response_ok.status_code = 200
+    mock_response_ok.json.return_value = {"status": "ok"}
+    mock_get.side_effect = [
+        Exception("Offline"),
+        mock_response_ok,
+    ]
+
+    opened_paths = []
+    mock_open_func = mock_open()
+
+    def mock_open_wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+        opened_paths.append(self)
+        return mock_open_func(*args, **kwargs)
+
+    mocker.patch("pathlib.Path.open", mock_open_wrapper)
+
+    mocker.patch(
+        "src.services.tts.server_manager.get_active_log_file_path",
+        return_value="/some/path/pipeline_20260524_165916.log",
+    )
+
+    mock_process = Mock()
+    mock_process.poll.return_value = None
+    mock_process.stdout.readline.return_value = ""
+    mocker.patch("subprocess.Popen", return_value=mock_process)
+
+    with manage_tts_server():
+        pass
+
+    # Verify that the log file was opened with the correct timestamped filename
+    assert len(opened_paths) == 1
+    assert opened_paths[0].name == "tts_server_20260524_165916.log"
+
+
+@patch.object(tts_settings, "MOCK_TTS_SERVICES", False)
+@patch.object(tts_settings, "TTS_ENDPOINT", "http://localhost:8000/v1")
+def test_manage_tts_server_fallback_timestamp(mocker: Mock) -> None:
+    """Test manage_tts_server falls back to current time if pipeline log not active."""
+    mock_get = mocker.patch("requests.get")
+    mock_response_ok = Mock()
+    mock_response_ok.status_code = 200
+    mock_response_ok.json.return_value = {"status": "ok"}
+    mock_get.side_effect = [
+        Exception("Offline"),
+        mock_response_ok,
+    ]
+
+    opened_paths = []
+    mock_open_func = mock_open()
+
+    def mock_open_wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+        opened_paths.append(self)
+        return mock_open_func(*args, **kwargs)
+
+    mocker.patch("pathlib.Path.open", mock_open_wrapper)
+
+    mocker.patch(
+        "src.services.tts.server_manager.get_active_log_file_path",
+        return_value=None,
+    )
+
+    mock_datetime = mocker.patch("src.services.tts.server_manager.datetime")
+    mock_now = Mock()
+    mock_now.strftime.return_value = "20260524_180000"
+    mock_datetime.datetime.now.return_value = mock_now
+
+    mock_process = Mock()
+    mock_process.poll.return_value = None
+    mock_process.stdout.readline.return_value = ""
+    mocker.patch("subprocess.Popen", return_value=mock_process)
+
+    with manage_tts_server():
+        pass
+
+    assert len(opened_paths) == 1
+    assert opened_paths[0].name == "tts_server_20260524_180000.log"
