@@ -10,6 +10,7 @@ Mock mode:
 
 from src.services.hackernews.clients.client import get_client
 from src.services.hackernews.models import Comment, Story
+from src.utils.cache import cache
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -67,6 +68,9 @@ def fetch_weekly_stories(count: int = 10) -> list[Story]:
 def fetch_story(story_id: int) -> Story | None:
     """Fetch details for a single Hacker News story by ID.
 
+    Checks cache by story ID first. On a miss, retrieves from client
+    and stores in cache with a 7-day TTL.
+
     Returns mock data when ``MOCK_HACKERNEWS_SERVICES=true``.
 
     Documentation:
@@ -78,13 +82,30 @@ def fetch_story(story_id: int) -> Story | None:
     Returns:
         Story object, or None if the item is unavailable/deleted/dead.
     """
+    cache_key = f"hn:story:{story_id}"
+    cached = cache.get_json(cache_key)
+    if cached is not None:
+        logger.info("HN story cache hit for ID: %d", story_id)
+        return Story.model_validate(cached) if cached else None
+
     logger.info("Fetching story details for ID: %d", story_id)
     client = get_client()
-    return client.fetch_story(story_id)
+    story = client.fetch_story(story_id)
+
+    # Cache with 7-day TTL
+    cache.set_json(
+        cache_key,
+        story.model_dump(mode="json") if story else None,
+        ttl_seconds=7 * 24 * 3600,
+    )
+    return story
 
 
 def fetch_comments(story_id: int, max_depth: int = 3) -> list[Comment]:
     """Fetch the comment tree for a Hacker News story.
+
+    Checks cache by story ID and depth first. On a miss, retrieves
+    from client and stores in cache with a 7-day TTL.
 
     Returns mock data when ``MOCK_HACKERNEWS_SERVICES=true``.
 
@@ -106,8 +127,26 @@ def fetch_comments(story_id: int, max_depth: int = 3) -> list[Comment]:
         logger.error("fetch_comments called with invalid max_depth: %d", max_depth)
         raise ValueError(f"max_depth must be >= 1, got {max_depth}")
 
+    cache_key = f"hn:comments:{story_id}:{max_depth}"
+    cached = cache.get_json(cache_key)
+    if cached is not None:
+        logger.info(
+            "HN comments cache hit for ID: %d (max depth: %d)",
+            story_id,
+            max_depth,
+        )
+        return [Comment.model_validate(c) for c in cached]
+
     logger.info(
         "Fetching comment tree for story %d (max depth: %d)", story_id, max_depth
     )
     client = get_client()
-    return client.fetch_comments(story_id, max_depth)
+    comments = client.fetch_comments(story_id, max_depth)
+
+    # Cache with 7-day TTL
+    cache.set_json(
+        cache_key,
+        [c.model_dump(mode="json") for c in comments],
+        ttl_seconds=7 * 24 * 3600,
+    )
+    return comments
