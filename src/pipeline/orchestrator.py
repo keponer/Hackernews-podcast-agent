@@ -10,11 +10,53 @@ from src.pipeline.podcast_step import generate_podcasts
 from src.services.tts.models import AudioFile
 from src.utils.logger import get_logger
 
+from src.utils.cache import cache
+
 logger = get_logger(__name__)
 
 
+def _resolve_session(
+    resume: bool, story_count: int
+) -> tuple[str, list[int] | None, Path]:
+    """Resolve the session ID, story IDs to process, and output directory."""
+    year, week, _ = datetime.datetime.now().isocalendar()
+    base_dir = Path(settings.OUTPUT_DIR)
+
+    session_id = None
+    story_ids = None
+
+    if resume:
+        latest_session = cache.get_latest_session(week, year)
+        if latest_session:
+            session_id = latest_session["session_id"]
+            story_ids = latest_session["story_ids"]
+            logger.info("Resuming pipeline run for session: %s", session_id)
+        else:
+            logger.info(
+                "No existing session found to resume for week %d, year %d. "
+                "Starting a new session.",
+                week,
+                year,
+            )
+
+    if session_id is None:
+        # Determine next iteration index
+        iteration = 0
+        while True:
+            session_id = f"podcast_{week}_{year}_{iteration}"
+            episode_dir = base_dir / session_id
+            if not episode_dir.exists() and not cache.session_exists(session_id):
+                break
+            iteration += 1
+        logger.info("Starting new pipeline session: %s", session_id)
+
+    episode_dir = base_dir / session_id
+    episode_dir.mkdir(parents=True, exist_ok=True)
+    return session_id, story_ids, episode_dir
+
+
 async def run_weekly_pipeline(
-    story_count: int = 10, use_dashboard: bool = False
+    story_count: int = 10, use_dashboard: bool = False, resume: bool = False
 ) -> list[AudioFile]:
     """Executes the deterministic weekly podcast generation pipeline."""
     from src.utils.logger import configure_file_logging
@@ -32,13 +74,30 @@ async def run_weekly_pipeline(
 
     logger.info("Starting HackerNews Pipeline for %d stories...", story_count)
 
+    session_id, story_ids, episode_dir = _resolve_session(resume, story_count)
+    year, week, _ = datetime.datetime.now().isocalendar()
+
+
     try:
         # Phase 1: Collecting Content
         logger.info("--- Phase 1: Collecting Content ---")
-        content_data = collect_content(story_count, tracker=tracker)
+        content_data = collect_content(
+            story_count=story_count, story_ids=story_ids, tracker=tracker
+        )
         if not content_data:
             logger.error("No content collected. Halting pipeline.")
             return []
+
+        # If this is a new run, initialize the session with the fetched story IDs
+        if story_ids is None:
+            story_ids = [item.story.id for item in content_data]
+            cache.set_session(
+                session_id=session_id,
+                week=week,
+                year=year,
+                story_ids=story_ids,
+                status="started",
+            )
 
         # Phase 2: Generating Podcast Scripts
         logger.info("--- Phase 2: Generating Podcast Scripts ---")
@@ -49,20 +108,6 @@ async def run_weekly_pipeline(
         audio_files = generate_audio(podcast_scripts, tracker=tracker)
 
         if audio_files:
-            # Determine versioned output directory: podcast_(week)_(year)_(iteration)
-            year, week, _ = datetime.datetime.now().isocalendar()
-            base_dir = Path(settings.OUTPUT_DIR)
-
-            iteration = 0
-            while True:
-                episode_dir_name = f"podcast_{week}_{year}_{iteration}"
-                episode_dir = base_dir / episode_dir_name
-                if not episode_dir.exists():
-                    break
-                iteration += 1
-
-            episode_dir.mkdir(parents=True, exist_ok=True)
-
             logger.info(
                 "Phase 3 complete. Saving %d raw audio files to %s",
                 len(audio_files),
@@ -91,9 +136,13 @@ async def run_weekly_pipeline(
                     content_data=content_data,
                     story_summaries=podcast_scripts.story_summaries,
                     tracker=tracker,
+                    session_id=session_id,
                 )
             else:
                 logger.warning("No compressed files generated. Skipping delivery.")
+
+        # Update session status to completed
+        cache.set_session_status(session_id, "completed")
 
         logger.info(
             "Pipeline successfully finished! Total episodes generated: %d",
@@ -112,3 +161,4 @@ async def run_weekly_pipeline(
     finally:
         if tracker:
             tracker.stop()
+

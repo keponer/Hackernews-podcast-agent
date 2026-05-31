@@ -287,3 +287,63 @@ async def test_deliver_episodes_success_after_retry() -> None:
                 123, "delivery", "Delivering (Attempt 2/3)"
             )
             mock_tracker.update_status.assert_any_call(123, "delivery", "✅ Sent")
+
+
+@pytest.mark.asyncio
+async def test_deliver_episodes_resume_support() -> None:
+    """Test that deliver_episodes skips already delivered files and marks new ones as delivered."""
+    from src.utils.cache import cache
+
+    # Ensure in-memory database is set up
+    cache.db_path = ":memory:"
+    cache.conn = None
+    cache._init_db()
+    cache.clear()
+
+    # Pre-mark roundup as delivered
+    session_id = "test_session_resume"
+    cache.mark_delivered(session_id, story_id=None, filename="roundup.mp3")
+
+    with patch("src.pipeline.delivery_step.telegram_settings") as mock_settings:
+        mock_settings.ENABLE_TELEGRAM_DELIVERY = True
+        mock_settings.TELEGRAM_BOT_TOKEN = "token"
+        mock_settings.TELEGRAM_CHANNEL_ID = "@channel"
+
+        mock_publisher = MagicMock()
+        mock_publisher.publish_audio = AsyncMock()
+
+        files = [
+            CompressedAudio(
+                story_id=None,
+                title="Roundup",
+                audio_bytes=b"bytes1",
+                filename="roundup.mp3",
+                bitrate="192k",
+            ),
+            CompressedAudio(
+                story_id=123,
+                title="Story 123",
+                audio_bytes=b"bytes2",
+                filename="story.mp3",
+                bitrate="192k",
+            ),
+        ]
+
+        with (
+            patch(
+                "src.pipeline.delivery_step.TelegramPublisher",
+                return_value=mock_publisher,
+            ),
+            patch("src.pipeline.delivery_step.asyncio.sleep", AsyncMock()),
+        ):
+            await deliver_episodes(files, session_id=session_id)
+
+            # publish_audio should only be called once (for story.mp3, skipping roundup.mp3)
+            assert mock_publisher.publish_audio.call_count == 1
+            call_kwargs = mock_publisher.publish_audio.call_args.kwargs
+            assert call_kwargs["filename"] == "story.mp3"
+
+            # story.mp3 should now be marked as delivered in cache
+            assert cache.is_delivered(session_id, "story.mp3")
+            assert cache.is_delivered(session_id, "roundup.mp3")
+
