@@ -7,6 +7,7 @@ from src.config.telegram_settings import telegram_settings
 from src.pipeline.models import StoryContent
 from src.services.audio_converter.models import CompressedAudio
 from src.services.telegram.client import TelegramPublisher
+from src.utils.cache import cache
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -121,6 +122,7 @@ async def deliver_episodes(
     content_data: list[StoryContent] | None = None,
     story_summaries: dict[int, str] | None = None,
     tracker: Any = None,
+    session_id: str | None = None,
 ) -> None:
     """
     Delivers the generated podcast episodes to the configured Telegram channel.
@@ -197,6 +199,16 @@ async def deliver_episodes(
 
         logger.info("[%d/%d] Delivering: %s", i + 1, len(compressed_files), title)
 
+        # Check if already delivered in this session
+        if session_id and cache.is_delivered(session_id, audio.filename):
+            logger.info("Episode already delivered in session %s: %s (Skipping)", session_id, audio.filename)
+            if tracker:
+                if audio.story_id is None:
+                    tracker.update_roundup_status("delivery", "✅ Sent (Cached)")
+                else:
+                    tracker.update_status(audio.story_id, "delivery", "✅ Sent (Cached)")
+            continue
+
         max_attempts = telegram_settings.TELEGRAM_RETRY_ATTEMPTS
         retry_delay = telegram_settings.TELEGRAM_RETRY_DELAY
 
@@ -220,6 +232,8 @@ async def deliver_episodes(
                     performer="HN Weekly Podcast",
                     caption=caption,
                 )
+                if session_id:
+                    cache.mark_delivered(session_id, audio.story_id, audio.filename)
                 if tracker:
                     if audio.story_id is None:
                         tracker.update_roundup_status("delivery", "✅ Sent")

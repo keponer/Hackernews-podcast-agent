@@ -39,17 +39,27 @@ async def main_async() -> int:
         dest="dashboard",
         help="Disable the Rich console progress dashboard and show standard logs",
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        default=False,
+        help="Resume the latest interrupted pipeline run for the current week",
+    )
 
     args = parser.parse_args()
     story_count = args.stories
     use_dashboard = args.dashboard
+    resume = args.resume
 
     logger.info("Starting HackerNews Podcast Agent CLI")
-    logger.info("Starting pipeline to process top %d stories", story_count)
+    if resume:
+        logger.info("Resuming weekly pipeline run")
+    else:
+        logger.info("Starting pipeline to process top %d stories", story_count)
 
     try:
         audio_files = await run_weekly_pipeline(
-            story_count=story_count, use_dashboard=use_dashboard
+            story_count=story_count, use_dashboard=use_dashboard, resume=resume
         )
         if audio_files:
             logger.info("Podcast generation successful! Generated files:")

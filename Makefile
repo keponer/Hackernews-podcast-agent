@@ -65,3 +65,8 @@ clean:
 	find . -type d -name ".ruff_cache" -exec rm -rf {} +
 	find . -type d -name ".mypy_cache" -exec rm -rf {} +
 	rm -rf build/ dist/ .coverage
+	@if [ -f ./output/cache.db ]; then cp ./output/cache.db ./output/cache.db.$$(date +%Y%m%d_%H%M%S).bak; fi
+	rm -f ./output/cache.db
+
+
+
