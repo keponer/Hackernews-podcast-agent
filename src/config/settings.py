@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     # Application Settings
     TOP_STORIES_COUNT: int = 10
     OUTPUT_DIR: str = "./output"
+    CACHE_DB_PATH: str = "./output/cache.db"
     LOG_LEVEL: str = "INFO"
     READER_URL: str = "http://localhost:3000/"
 
