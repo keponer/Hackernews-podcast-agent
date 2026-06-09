@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, Field
 
+from src.utils.serialization import PydanticBase64Bytes
+
 
 class AudioFile(BaseModel):
     """Represents a generated audio file for a single podcast episode.
@@ -17,7 +19,7 @@ class AudioFile(BaseModel):
     title: str = Field(
         description="Human-readable title of the episode (used to build the filename)."
     )
-    audio_bytes: bytes = Field(
+    audio_bytes: PydanticBase64Bytes = Field(
         description="Raw WAV audio content returned by the TTS server."
     )
     filename: str = Field(
