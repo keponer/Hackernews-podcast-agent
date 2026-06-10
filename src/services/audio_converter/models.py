@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, Field
 
+from src.utils.serialization import PydanticBase64Bytes
+
 
 class CompressedAudio(BaseModel):
     """Represents a compressed audio file.
@@ -14,7 +16,9 @@ class CompressedAudio(BaseModel):
         description="HN item ID covered by this episode. None for the weekly roundup.",
     )
     title: str = Field(description="Human-readable title of the episode.")
-    audio_bytes: bytes = Field(description="Compressed audio content (e.g. MP3 bytes).")
+    audio_bytes: PydanticBase64Bytes = Field(
+        description="Compressed audio content (e.g. MP3 bytes)."
+    )
     filename: str = Field(description="Output filename with compression extension.")
     format: str = Field(default="mp3", description="Audio format (e.g. 'mp3').")
     bitrate: str = Field(description="Bitrate used for compression.")
