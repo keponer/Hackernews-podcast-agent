@@ -57,7 +57,7 @@ class HackerNewsAlgoliaClient(HackerNewsClient):
                 url = f"{_ALGOLIA_BASE_URL}/search"
                 params = {
                     "tags": "story",
-                    "numericFilters": f"created_at_i>{seven_days_ago},points>0",
+                    "numericFilters": f"created_at_i>{seven_days_ago}",
                     "hitsPerPage": str(hits_to_request),
                 }
                 logger.info(

@@ -219,6 +219,13 @@ flowchart LR
   - [x] Integrate real-time progress reporting in all pipeline stages
   - [x] Add `--dashboard` / `--no-dashboard` flags with auto TTY detection to `main.py`
   - [x] Add unit tests for the tracker and logger configuration
+- [x] **Caching & Pipeline Resume Support**
+  - [x] Implement SQLite-based cache and TTL mechanisms (`src/utils/cache.py`)
+  - [x] Integrate caching in scraper, HN client, summarizer, scriptwriter, TTS, and compression service wrappers
+  - [x] Support session tracking and resume using a `--resume` flag
+  - [x] Implement safe timestamped cache database backup in `make clean`
+  - [x] Implement comprehensive caching and resume unit tests (209 unit tests total)
+
 
 
 ---
