@@ -40,6 +40,3 @@ def scrape_article(url: str) -> ArticleContent:
     # Cache with 7-day TTL (7 * 24 * 3600 = 604800 seconds)
     cache.set_json(cache_key, result.model_dump(mode="json"), ttl_seconds=7 * 24 * 3600)
     return result
-
-
-

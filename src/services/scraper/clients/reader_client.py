@@ -12,6 +12,10 @@ from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+# Upper bound for PDFs downloaded locally for text extraction. Anything
+# larger is rejected instead of being buffered wholly in memory.
+_MAX_PDF_BYTES = 25 * 1024 * 1024
+
 
 class ScraperReaderClient(ScraperClient):
     """Implementation for scraping web pages via the Jina AI Reader service."""
@@ -50,11 +54,31 @@ class ScraperReaderClient(ScraperClient):
         """Download and extract text from a PDF file locally using pypdf."""
         try:
             logger.info("Downloading PDF: %s", url)
-            response = requests.get(url, timeout=30)
+            response = requests.get(url, timeout=30, stream=True)
             response.raise_for_status()
 
+            content_length = response.headers.get("Content-Length")
+            if content_length is not None:
+                try:
+                    if int(content_length) > _MAX_PDF_BYTES:
+                        return ArticleContent(
+                            url=url, error="PDF exceeds maximum allowed size (25 MB)"
+                        )
+                except (TypeError, ValueError):
+                    pass  # malformed header; the streaming cap below still applies
+
+            chunks: list[bytes] = []
+            total_bytes = 0
+            for chunk in response.iter_content(chunk_size=64 * 1024):
+                total_bytes += len(chunk)
+                if total_bytes > _MAX_PDF_BYTES:
+                    return ArticleContent(
+                        url=url, error="PDF exceeds maximum allowed size (25 MB)"
+                    )
+                chunks.append(chunk)
+
             # Use pypdf to extract text
-            pdf_file = io.BytesIO(response.content)
+            pdf_file = io.BytesIO(b"".join(chunks))
             reader = pypdf.PdfReader(pdf_file)
 
             text_parts = []

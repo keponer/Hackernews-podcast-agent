@@ -291,7 +291,7 @@ async def test_deliver_episodes_success_after_retry() -> None:
 
 @pytest.mark.asyncio
 async def test_deliver_episodes_resume_support() -> None:
-    """Test that deliver_episodes skips already delivered files and marks new ones as delivered."""
+    """Test deliver_episodes skips delivered files and marks new ones delivered."""
     from src.utils.cache import cache
 
     # Ensure in-memory database is set up
@@ -338,7 +338,7 @@ async def test_deliver_episodes_resume_support() -> None:
         ):
             await deliver_episodes(files, session_id=session_id)
 
-            # publish_audio should only be called once (for story.mp3, skipping roundup.mp3)
+            # publish_audio called once (story.mp3 only, roundup.mp3 skipped)
             assert mock_publisher.publish_audio.call_count == 1
             call_kwargs = mock_publisher.publish_audio.call_args.kwargs
             assert call_kwargs["filename"] == "story.mp3"
@@ -346,4 +346,3 @@ async def test_deliver_episodes_resume_support() -> None:
             # story.mp3 should now be marked as delivered in cache
             assert cache.is_delivered(session_id, "story.mp3")
             assert cache.is_delivered(session_id, "roundup.mp3")
-

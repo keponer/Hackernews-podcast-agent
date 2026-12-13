@@ -4,7 +4,8 @@ import io
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
 
 import numpy as np
 import soundfile as sf
@@ -42,10 +43,12 @@ class OpenAITTSRequest(BaseModel):
     """OpenAI-compatible Text-To-Speech request body schema."""
 
     model: str = Field(default="tts-1")
-    input: str
+    # Generous cap (above the largest legitimate roundup script) so a single
+    # request cannot trigger unbounded generation work/memory.
+    input: str = Field(..., max_length=100_000)
     voice: str = Field(default=settings.DEFAULT_SPEAKER)
-    response_format: str = Field(default="wav")
-    speed: float = Field(default=1.0)
+    response_format: Literal["wav"] = Field(default="wav")
+    speed: float = Field(default=1.0, gt=0.0, le=4.0)
 
 
 @app.get("/health")
@@ -54,7 +57,8 @@ def health_check() -> dict[str, Any]:
     sr = engine.sample_rate if engine.model is not None else 24000
     return {
         "status": "ok",
-        "model": settings.MODEL_PATH,
+        # Folder name only — never leak absolute filesystem paths.
+        "model": Path(settings.MODEL_PATH).name,
         "sample_rate": sr,
         "supported_speakers": sorted(settings.SUPPORTED_SPEAKERS),
     }
@@ -72,9 +76,9 @@ async def generate_speech(request: OpenAITTSRequest) -> Response:
     try:
         segments = parse_input_text(request.input)
 
-        # Log the full script text without dialogue turns/metadata
+        # Script text can be long/sensitive; keep it to a truncated DEBUG preview
         full_script = " ".join(seg["text"] for seg in segments)
-        logger.info("Full script to generate: %s", full_script)
+        logger.debug("Script preview: %s", full_script[:200])
 
         synthesizer = GatedAudioSynthesizer(engine, gold_f0=gold_f0)
 
@@ -130,4 +134,5 @@ async def generate_speech(request: OpenAITTSRequest) -> Response:
 
     except Exception as e:
         logger.exception("TTS generation failed")
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        # Generic message to clients; details stay in the server log.
+        raise HTTPException(status_code=500, detail="TTS generation failed") from e

@@ -1,7 +1,7 @@
 """Utility serialization helpers for pipeline data structures."""
 
 import base64
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from pydantic import BeforeValidator, PlainSerializer
 
@@ -35,7 +35,7 @@ class Base64Bytes:
                 return base64.b64decode(v)
             except Exception:
                 return v.encode("utf-8")
-        return v
+        return cast(bytes, v)
 
     @staticmethod
     def serialize(b: bytes) -> str:

@@ -3,9 +3,10 @@ name = "qwen3-tts-mlx-server"
 version = "0.1.0"
 description = "A standalone, quality-gated local Text-To-Speech server using Qwen3-TTS-MLX."
 readme = "README.md"
-requires-python = ">=3.9"
+license = "MIT"
+requires-python = ">=3.10"
 authors = [
-    { name = "Alejandro", email = "your-email@example.com" }
+    { name = "Alejandro Roig Garcia", email = "10911346+keponer@users.noreply.github.com" }
 ]
 dependencies = [
     "fastapi>=0.100.0",
@@ -18,6 +19,10 @@ dependencies = [
     "httpx>=0.24.0",
     "openai>=1.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/keponer/Hackernews-podcast-agent/tree/main/tts_server"
+Repository = "https://github.com/keponer/Hackernews-podcast-agent"
 
 [project.optional-dependencies]
 mlx = [

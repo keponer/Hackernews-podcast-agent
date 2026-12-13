@@ -2,7 +2,6 @@
 
 import re
 
-import httpx
 from openai import OpenAI
 
 from src.config.tts_settings import tts_settings
@@ -22,9 +21,9 @@ def _slugify(text: str) -> str:
 
 
 class TTSRealClient(TTSClient):
-    """Client that communicates with the local VibeVoice HTTP server.
+    """Client that communicates with the local OpenAI-compatible TTS server.
 
-    Connects to the server running (typically via spike_vibevoice.py serve)
+    Connects to the server running (typically the bundled ``tts_server``)
     at tts_settings.TTS_ENDPOINT. It builds a plain-text script from the
     dialogue turns and uses the standard OpenAI SDK to request the audio stream.
     """
@@ -32,13 +31,12 @@ class TTSRealClient(TTSClient):
     def __init__(self) -> None:
         """Initialize the SDK client pointing at the local server."""
         super().__init__()
-        # A real API key isn't needed for the local spike server
+        # A real API key isn't needed for the local TTS server
         # We use a long timeout for TTS generation as it can be slow
         self.client = OpenAI(
             base_url=tts_settings.TTS_ENDPOINT,
             api_key="local-tts-key-not-used",
             timeout=tts_settings.TTS_TIMEOUT,
-            http_client=httpx.Client(timeout=tts_settings.TTS_TIMEOUT),
         )
 
     def _format_script_text(self, script: PodcastScript | RoundupScript) -> str:

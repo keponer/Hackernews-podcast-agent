@@ -4,9 +4,9 @@ These functions wrap the ScriptWriterClient to provide a clean interface
 for the weekly pipeline to write podcast dialogue.
 """
 
-from typing import Any
 import hashlib
 import json
+from typing import Any
 
 from src.services.scriptwriter.clients.client import get_client
 from src.services.scriptwriter.models import PodcastScript, RoundupScript
@@ -89,9 +89,10 @@ def generate_roundup_script(
         logger.info("Roundup script cache hit")
         return RoundupScript.model_validate(cached)
 
-    logger.info("Generating weekly roundup script from %d story scripts", len(story_scripts))
+    logger.info(
+        "Generating weekly roundup script from %d story scripts", len(story_scripts)
+    )
     client = get_client()
     result = client.generate_roundup_script(story_scripts, tracker=tracker)
     cache.set_json(cache_key, result.model_dump(mode="json"))
     return result
-

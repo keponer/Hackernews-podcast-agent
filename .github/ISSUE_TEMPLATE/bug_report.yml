@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a problem with the pipeline or tts_server
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands run and the exact error output (redact tokens/.env contents!).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: e.g. v0.1.0 or latest main
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python version, and which services you run (LM Studio/llama.cpp, tts_server or other TTS, Jina Reader).
+      placeholder: e.g. macOS 15 arm64, Python 3.13, tts_server MLX

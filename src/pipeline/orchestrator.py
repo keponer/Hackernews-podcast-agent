@@ -8,16 +8,13 @@ from src.pipeline.content_step import collect_content
 from src.pipeline.delivery_step import deliver_episodes
 from src.pipeline.podcast_step import generate_podcasts
 from src.services.tts.models import AudioFile
-from src.utils.logger import get_logger
-
 from src.utils.cache import cache
+from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
-def _resolve_session(
-    resume: bool, story_count: int
-) -> tuple[str, list[int] | None, Path]:
+def _resolve_session(resume: bool) -> tuple[str, list[int] | None, Path]:
     """Resolve the session ID, story IDs to process, and output directory."""
     year, week, _ = datetime.datetime.now().isocalendar()
     base_dir = Path(settings.OUTPUT_DIR)
@@ -74,9 +71,8 @@ async def run_weekly_pipeline(
 
     logger.info("Starting HackerNews Pipeline for %d stories...", story_count)
 
-    session_id, story_ids, episode_dir = _resolve_session(resume, story_count)
+    session_id, story_ids, episode_dir = _resolve_session(resume)
     year, week, _ = datetime.datetime.now().isocalendar()
-
 
     try:
         # Phase 1: Collecting Content
@@ -161,4 +157,3 @@ async def run_weekly_pipeline(
     finally:
         if tracker:
             tracker.stop()
-

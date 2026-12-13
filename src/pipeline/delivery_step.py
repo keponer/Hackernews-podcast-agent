@@ -201,12 +201,18 @@ async def deliver_episodes(
 
         # Check if already delivered in this session
         if session_id and cache.is_delivered(session_id, audio.filename):
-            logger.info("Episode already delivered in session %s: %s (Skipping)", session_id, audio.filename)
+            logger.info(
+                "Episode already delivered in session %s: %s (Skipping)",
+                session_id,
+                audio.filename,
+            )
             if tracker:
                 if audio.story_id is None:
                     tracker.update_roundup_status("delivery", "✅ Sent (Cached)")
                 else:
-                    tracker.update_status(audio.story_id, "delivery", "✅ Sent (Cached)")
+                    tracker.update_status(
+                        audio.story_id, "delivery", "✅ Sent (Cached)"
+                    )
             continue
 
         max_attempts = telegram_settings.TELEGRAM_RETRY_ATTEMPTS

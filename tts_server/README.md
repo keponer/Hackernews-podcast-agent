@@ -14,21 +14,17 @@ A standalone, modular, and quality-gated local Text-To-Speech server optimized f
 
 ## Installation
 
-To run in standalone mode, install the package and its dependencies.
+From the repository root, sync this package's environment with
+[`uv`](https://docs.astral.sh/uv/) (the server is a separate uv project):
 
 ```bash
-# Clone and navigate to the directory
-cd tts_server
-
-# Install core dependencies
-pip install .
-
-# Install MLX (Requires macOS and Apple Silicon)
-pip install ".[mlx]"
-
-# Install development dependencies
-pip install ".[dev]"
+make sync-tts                                    # core + dev dependencies
+uv sync --project tts_server --extra mlx         # + MLX (macOS, Apple Silicon only)
 ```
+
+Then download the Qwen3-TTS CustomVoice MLX weights into
+`tts_server/models/Qwen_TTS_CustomVoice_MLX/` (or point
+`TTS_SERVER_MODEL_PATH` at your existing copy).
 
 ---
 
@@ -38,10 +34,15 @@ The application is configurable using environment variables (or a `.env` file) p
 
 | Variable | Default Value | Description |
 |----------|---------------|-------------|
-| `TTS_SERVER_HOST` | `0.0.0.0` | Host address to bind the API server |
+| `TTS_SERVER_HOST` | `127.0.0.1` | Host address to bind the API server |
 | `TTS_SERVER_PORT` | `8000` | Port address to bind the API server |
-| `TTS_SERVER_MODEL_PATH` | `/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX` | Path to MLX CustomVoice weights folder |
-| `TTS_SERVER_GOLD_REFERENCE_PATH` | `qwen3_tts_openai_output.wav` | Path to the gold reference audio WAV file |
+| `TTS_SERVER_MODEL_PATH` | `./models/Qwen_TTS_CustomVoice_MLX` | Path to MLX CustomVoice weights folder |
+| `TTS_SERVER_GOLD_REFERENCE_PATH` | `assets/gold_reference.wav` | Path to the gold reference audio WAV file (bundled) |
+
+> **Security note**: this server has **no authentication** and binds to
+> loopback by default. It is meant for local use only — never expose it to an
+> untrusted network. If you change `TTS_SERVER_HOST`, you are responsible for
+> putting authentication/transport protection in front of it.
 | `TTS_SERVER_PITCH_TOLERANCE_HZ` | `10.0` | Permitted Hz deviation from the gold pitch |
 | `TTS_SERVER_SPEED_THRESHOLD` | `13.0` | Optimal speech threshold in characters per second |
 | `TTS_SERVER_MAX_RETRIES` | `20` | Max attempts to generate a conforming audio segment |
@@ -53,29 +54,26 @@ The application is configurable using environment variables (or a `.env` file) p
 Run the server module directly from your terminal using subcommands:
 
 ```bash
-# Setup python path to root if running outside pip install
-export PYTHONPATH=.
-
-# Show help
-python main.py --help
+# From the tts_server/ directory, using its uv environment
+uv run python main.py --help
 ```
 
 ### 1. Serve
 Start the local FastAPI server:
 ```bash
-python main.py serve --host 127.0.0.1 --port 8000 --model-path /path/to/qwen3_weights
+uv run python main.py serve --host 127.0.0.1 --port 8000 --model-path /path/to/qwen3_weights
 ```
 
 ### 2. Call
 Send a test generation request to the running server:
 ```bash
-python main.py call --voice ryan --text "Hello world" --output output.wav
+uv run python main.py call --voice ryan --text "Hello world" --output output.wav
 ```
 
 ### 3. Analyze
 Compare a generated WAV file's pitch against the gold reference file:
 ```bash
-python main.py analyze --audio output.wav --gold reference.wav --tolerance 12.0
+uv run python main.py analyze --audio output.wav --gold reference.wav --tolerance 12.0
 ```
 
 ---
@@ -85,6 +83,9 @@ python main.py analyze --audio output.wav --gold reference.wav --tolerance 12.0
 Unit tests are written using `pytest` and utilize mocks for metal hardware / MLX inference dependencies:
 
 ```bash
-# Run the test suite
-pytest tests/ -v
+# Run the test suite (from the repository root)
+make test-tts
+# or: cd tts_server && uv run pytest tests/ -v
 ```
+
+Tests mock the MLX inference stack, so they run on any platform.

@@ -1,0 +1,6 @@
+# Lockfiles are machine-generated; keep them out of language stats/diffs
+uv.lock linguist-generated=true
+tts_server/uv.lock linguist-generated=true
+
+# Normalize line endings in the repository
+* text=auto eol=lf

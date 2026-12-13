@@ -4,14 +4,13 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Resolve absolute path to the workspace root
+# The bundled gold-reference waveform ships with the server package.
 PACKAGE_DIR = Path(__file__).parent.resolve()
-WORKSPACE_ROOT = PACKAGE_DIR.parent.resolve()
-DEFAULT_GOLD_PATH = WORKSPACE_ROOT / "qwen3_tts_openai_output.wav"
+DEFAULT_GOLD_PATH = PACKAGE_DIR / "assets" / "gold_reference.wav"
 DEFAULT_GOLD_PATH_STR = (
     str(DEFAULT_GOLD_PATH)
     if DEFAULT_GOLD_PATH.exists()
-    else "qwen3_tts_openai_output.wav"
+    else "assets/gold_reference.wav"
 )
 
 
@@ -21,12 +20,14 @@ class TTSServerSettings(BaseSettings):
     All settings are prefixable with `TTS_SERVER_` in environment variables or .env.
     """
 
-    # Server binding options
-    HOST: str = "0.0.0.0"
+    # Server binding options. This server has no authentication: bind to
+    # loopback by default and never expose it to an untrusted network.
+    HOST: str = "127.0.0.1"
     PORT: int = 8000
 
-    # MLX Model settings
-    MODEL_PATH: str = "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
+    # MLX Model settings. Point TTS_SERVER_MODEL_PATH at your local copy of
+    # the Qwen3-TTS CustomVoice MLX weights (see README.md).
+    MODEL_PATH: str = "./models/Qwen_TTS_CustomVoice_MLX"
     MAX_NEW_TOKENS: int = 4096
 
     # Generation defaults
