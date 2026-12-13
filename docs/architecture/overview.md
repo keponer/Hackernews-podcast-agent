@@ -165,8 +165,8 @@ flowchart LR
 
 ### Spikes & Research
 
-- [x] **Spike: TTS model selection** — Evaluate local TTS models and pick one (Decided on Qwen3-TTS, see `scripts/spike_qwen3_tts_mlx.py`)
-- [x] **Spike: Audio output format** — Created `scripts/spike_vibevoice.py` and `scripts/spike_qwen3_tts_mlx.py` to test local inference and output format (.wav works).
+- [x] **Spike: TTS model selection** — Evaluate local TTS models and pick one (Decided on Qwen3-TTS; the original spike scripts were removed from the public tree after `tts_server/` landed)
+- [x] **Spike: Audio output format** — Spiked VibeVoice and Qwen3-TTS local inference and output format (.wav works).
 - [x] **Spike: Telegram Delivery Channel** — Researched Bot + Channel integration for automated audio delivery (See `docs/architecture/decisions/0003-telegram-delivery-channel.md`).
 - [x] **Spike: Qwen3-TTS MLX Optimization** — Implemented optimized MLX version of Qwen3-TTS for Apple Silicon.
 - [ ] **Spike: Dual-host podcast format** — After single narrator works, explore 2-host dialog
@@ -207,7 +207,7 @@ flowchart LR
   - [x] Move server codebase out of `src` to top-level `tts_server/` directory
   - [x] Split monolithic spike script into config, utilities, model engine, quality control, FastAPI web server, and CLI main modules
   - [x] Add comprehensive 20 unit tests with mocked MLX and librosa dependencies for portable local validation
-  - [x] Retain original `scripts/spike_qwen3_tts_mlx.py` file intact
+  - [x] Original spike script retained locally during development (removed from the public tree in the open-source release cleanup)
 - [x] **Automated TTS Server Lifecycle Management**
   - [x] Create server manager with health check ping
   - [x] Automatically spawn background server if offline

@@ -69,4 +69,3 @@ def generate_roundup_audio(script: RoundupScript) -> AudioFile:
     result = client.generate_audio(script, title="Weekly Roundup")
     cache.set_json(cache_key, result.model_dump(mode="json"))
     return result
-

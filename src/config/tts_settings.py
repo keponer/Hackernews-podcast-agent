@@ -12,22 +12,22 @@ class TTSSettings(BaseSettings):
 
     Environment variables (all optional, have sensible defaults):
         TTS_ENDPOINT        Base URL of the local OpenAI-compatible TTS server
-                            (the VibeVoice HTTP server from spike_vibevoice.py).
+                            (see tts_server/README.md in this repository).
         TTS_MODEL           Model name to send in the API request body.
-        TTS_VOICE           Voice identifier — maps to a WAV sample file under
-                            scripts/voices/{TTS_VOICE}.wav on the server.
+        TTS_VOICE           Voice/speaker identifier understood by the server
+                            (e.g. "ryan" for the bundled Qwen3-TTS server).
         TTS_SPEED           Playback speed multiplier (1.0 = normal).
         MOCK_TTS_SERVICES   Set to true to use the mock client (no server needed).
     """
 
-    # Endpoint for the local OpenAI-compatible VibeVoice server
+    # Endpoint for the local OpenAI-compatible TTS server (tts_server/)
     TTS_ENDPOINT: str = "http://localhost:8000/v1"
 
     # Model identifier forwarded in the API request (server ignores it, but required)
-    TTS_MODEL: str = "vibevoice-1.5b"
+    TTS_MODEL: str = "tts-1"
 
-    # Speaker voice — must correspond to a .wav sample file on the server side
-    TTS_VOICE: str = "en-Frank_man"
+    # Speaker voice — must be a speaker supported by the TTS server
+    TTS_VOICE: str = "ryan"
 
     # Speed multiplier (1.0 = normal)
     TTS_SPEED: float = 1.0

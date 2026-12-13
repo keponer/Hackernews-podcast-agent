@@ -214,4 +214,21 @@ output/
 .idea/
 .DS_Store
 *.DS_Store
-tests/tests/resources/audio_results/
+
+# Local tooling / AI-assistant config (not part of the distributed project)
+.agents/
+.air/
+
+# Environment files (the *.example templates are checked in)
+.env.*
+!.env.example
+!.env.test.example
+
+# Model weights and spike outputs (downloaded/generated locally, never committed)
+models/
+*.pt
+vibevoice_openai_output.wav
+qwen3_tts_openai_output.wav
+
+# Generated audio results from test runs executed with a nested working dir
+tests/tests/

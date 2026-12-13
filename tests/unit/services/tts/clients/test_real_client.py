@@ -7,19 +7,12 @@ from src.services.tts.clients.real_client import TTSRealClient
 
 
 @patch("src.services.tts.clients.real_client.OpenAI")
-@patch("src.services.tts.clients.real_client.httpx.Client")
-def test_tts_real_client_initialization(
-    mock_httpx_client: MagicMock, mock_openai: MagicMock
-) -> None:
+def test_tts_real_client_initialization(mock_openai: MagicMock) -> None:
     """Test that TTSRealClient initializes OpenAI client with correct timeout."""
     # Reset any previous calls
     mock_openai.reset_mock()
-    mock_httpx_client.reset_mock()
 
     TTSRealClient()
-
-    # Check httpx.Client call
-    mock_httpx_client.assert_called_once_with(timeout=tts_settings.TTS_TIMEOUT)
 
     # Check OpenAI call
     mock_openai.assert_called_once()
@@ -29,10 +22,7 @@ def test_tts_real_client_initialization(
 
 
 @patch("src.services.tts.clients.real_client.OpenAI")
-@patch("src.services.tts.clients.real_client.httpx.Client")
-def test_format_script_text(
-    _mock_httpx_client: MagicMock, _mock_openai: MagicMock
-) -> None:
+def test_format_script_text(_mock_openai: MagicMock) -> None:
     """Test that _format_script_text handles model-specific formatting."""
     from src.services.scriptwriter.models import DialogueTurn, PodcastScript
 

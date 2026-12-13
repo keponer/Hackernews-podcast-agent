@@ -8,9 +8,8 @@ Mock mode:
     making any LLM calls. Useful for local development and testing.
 """
 
-from typing import Any
-
 import hashlib
+from typing import Any
 
 from src.services.summarizer.clients.client import get_client
 from src.services.summarizer.models import ArticleSummary, CommentsSummary
@@ -89,4 +88,3 @@ def summarize_comments(
     result = client.summarize_comments(story_id, comments_text, tracker=tracker)
     cache.set_json(cache_key, result.model_dump(mode="json"))
     return result
-

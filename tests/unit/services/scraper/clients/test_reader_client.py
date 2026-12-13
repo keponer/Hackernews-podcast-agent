@@ -160,7 +160,8 @@ def test_scrape_pdf_locally_success(
     mock_get: MagicMock, client: ScraperReaderClient
 ) -> None:
     mock_response = MagicMock()
-    mock_response.content = b"PDF-1.4 mock bytes"
+    mock_response.headers = {"Content-Length": "18"}
+    mock_response.iter_content.return_value = [b"PDF-1.4 mock bytes"]
     mock_response.raise_for_status.return_value = None
     mock_get.return_value = mock_response
 
@@ -182,4 +183,28 @@ def test_scrape_pdf_locally_success(
         assert result.title == "Sample Document Title"
         assert result.text == "Extracted text content from PDF page."
         assert result.error is None
-        mock_get.assert_called_once_with("http://example.com/document.pdf", timeout=30)
+        mock_get.assert_called_once_with(
+            "http://example.com/document.pdf", timeout=30, stream=True
+        )
+
+
+@patch("src.services.scraper.clients.reader_client.requests.get")
+def test_scrape_pdf_locally_too_large(
+    mock_get: MagicMock, client: ScraperReaderClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PDFs larger than the size cap are rejected instead of buffered fully."""
+    import src.services.scraper.clients.reader_client as reader_module
+
+    monkeypatch.setattr(reader_module, "_MAX_PDF_BYTES", 10)
+
+    mock_response = MagicMock()
+    mock_response.headers = {}
+    mock_response.iter_content.return_value = [b"0123456789ABCDEF"]
+    mock_response.raise_for_status.return_value = None
+    mock_get.return_value = mock_response
+
+    result = client.scrape("http://example.com/huge.pdf")
+
+    assert isinstance(result, ArticleContent)
+    assert result.error is not None
+    assert "maximum allowed size" in result.error

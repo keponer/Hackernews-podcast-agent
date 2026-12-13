@@ -56,4 +56,3 @@ def test_compressed_audio_model_json_serialization() -> None:
     # Verify that model_validate recovers the exact original bytes
     loaded = CompressedAudio.model_validate(dumped)
     assert loaded.audio_bytes == raw_binary
-

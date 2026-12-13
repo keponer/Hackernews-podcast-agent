@@ -1,12 +1,13 @@
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 
-from src.pipeline.orchestrator import run_weekly_pipeline
-from src.utils.cache import cache
-from src.services.tts.models import AudioFile
-from src.services.audio_converter.models import CompressedAudio
 from src.pipeline.models import GeneratedScripts
+from src.pipeline.orchestrator import run_weekly_pipeline
+from src.services.audio_converter.models import CompressedAudio
 from src.services.scriptwriter.models import RoundupScript
+from src.services.tts.models import AudioFile
+from src.utils.cache import cache
 
 
 @pytest.fixture(autouse=True)
@@ -44,14 +45,22 @@ async def test_run_weekly_pipeline_fresh_run(
     mock_collect.return_value = [mock_content]
 
     mock_roundup = RoundupScript(dialogue=[])
-    mock_scripts = GeneratedScripts(story_scripts=[], roundup_script=mock_roundup, story_summaries={})
+    mock_scripts = GeneratedScripts(
+        story_scripts=[], roundup_script=mock_roundup, story_summaries={}
+    )
     mock_podcasts.return_value = mock_scripts
 
-    mock_audio_file = AudioFile(story_id=123, title="Title", audio_bytes=b"wav", filename="001.wav")
+    mock_audio_file = AudioFile(
+        story_id=123, title="Title", audio_bytes=b"wav", filename="001.wav"
+    )
     mock_audio.return_value = [mock_audio_file]
 
     mock_compressed = CompressedAudio(
-        story_id=123, title="Title", audio_bytes=b"mp3", filename="001.mp3", bitrate="192k"
+        story_id=123,
+        title="Title",
+        audio_bytes=b"mp3",
+        filename="001.mp3",
+        bitrate="192k",
     )
     mock_compress.return_value = [mock_compressed]
 
@@ -64,6 +73,7 @@ async def test_run_weekly_pipeline_fresh_run(
 
     # Retrieve created session from cache
     import datetime
+
     year, week, _ = datetime.datetime.now().isocalendar()
     session_id = f"podcast_{week}_{year}_0"
 
@@ -91,8 +101,8 @@ async def test_run_weekly_pipeline_fresh_run(
 @patch("src.pipeline.orchestrator.compress_audio_files")
 @patch("src.pipeline.orchestrator.deliver_episodes", new_callable=AsyncMock)
 async def test_run_weekly_pipeline_resume_run(
-    mock_deliver: AsyncMock,
-    mock_compress: MagicMock,
+    mock_deliver: AsyncMock,  # noqa: ARG001 - injected by @patch
+    mock_compress: MagicMock,  # noqa: ARG001 - injected by @patch
     mock_audio: MagicMock,
     mock_podcasts: MagicMock,
     mock_collect: MagicMock,
@@ -103,6 +113,7 @@ async def test_run_weekly_pipeline_resume_run(
     monkeypatch.setattr("src.config.settings.settings.OUTPUT_DIR", str(tmp_path))
 
     import datetime
+
     year, week, _ = datetime.datetime.now().isocalendar()
     session_id = f"podcast_{week}_{year}_5"
 
@@ -123,7 +134,9 @@ async def test_run_weekly_pipeline_resume_run(
     mock_collect.return_value = [mock_content1, mock_content2]
 
     mock_roundup = RoundupScript(dialogue=[])
-    mock_scripts = GeneratedScripts(story_scripts=[], roundup_script=mock_roundup, story_summaries={})
+    mock_scripts = GeneratedScripts(
+        story_scripts=[], roundup_script=mock_roundup, story_summaries={}
+    )
     mock_podcasts.return_value = mock_scripts
 
     mock_audio.return_value = []  # No audios generated in this mock to keep simple
@@ -133,7 +146,9 @@ async def test_run_weekly_pipeline_resume_run(
 
     # Assert
     # It should pass pre-cached story IDs to collect_content
-    mock_collect.assert_called_once_with(story_count=2, story_ids=[456, 789], tracker=None)
+    mock_collect.assert_called_once_with(
+        story_count=2, story_ids=[456, 789], tracker=None
+    )
 
     # Session status should now be marked completed
     session = cache.get_latest_session(week, year)

@@ -1,8 +1,9 @@
-.PHONY: help venv lint format format-check type-check test test-unit test-verbose check clean
+.PHONY: help venv sync-tts lint format format-check type-check test test-unit test-tts test-verbose check clean
 
 help:
 	@echo "Available targets:"
-	@echo "  make venv         - Create a virtual environment and install dependencies"
+	@echo "  make venv         - Sync the main environment with uv (incl. dev extras)"
+	@echo "  make sync-tts     - Sync the tts_server environment with uv (incl. dev extras)"
 	@echo "  make lint         - Run ruff linter"
 	@echo "  make format       - Format code with black"
 	@echo "  make format-check - Check formatting without modifying"
@@ -18,9 +19,10 @@ help:
 	@echo "  make clean        - Remove generated files and caches"
 
 venv:
-	python3 -m venv .venv
-	.venv/bin/pip install --upgrade pip
-	.venv/bin/pip install -e ".[dev]"
+	uv sync --extra dev
+
+sync-tts:
+	uv sync --project tts_server --extra dev
 
 lint:
 	ruff check .
@@ -41,6 +43,9 @@ test:
 test-unit:
 	pytest -s --log-cli-level=INFO tests/unit
 
+test-tts:
+	uv run --project tts_server pytest tts_server/tests -q
+
 test-integration:
 	pytest -s --log-cli-level=INFO tests/integration -v
 
@@ -56,7 +61,7 @@ test-verbose:
 check: lint format-check type-check test-unit
 
 run:
-	python -m src.main
+	uv run python -m src.main
 
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +

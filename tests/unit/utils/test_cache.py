@@ -1,5 +1,7 @@
 import time
+
 import pytest
+
 from src.utils.cache import PipelineCache
 
 
@@ -30,7 +32,9 @@ def test_json_operations(temp_cache: PipelineCache) -> None:
     assert temp_cache.get_json("data1") == data
 
 
-def test_ttl_expiration(temp_cache: PipelineCache, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ttl_expiration(
+    temp_cache: PipelineCache, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Test that keys expire correctly after their TTL."""
     current_time = 1000.0
     monkeypatch.setattr(time, "time", lambda: current_time)

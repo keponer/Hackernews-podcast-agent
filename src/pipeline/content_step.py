@@ -1,7 +1,7 @@
 from typing import Any
 
 from src.pipeline.models import StoryContent
-from src.services.hackernews import fetch_comments, fetch_weekly_stories, fetch_story
+from src.services.hackernews import fetch_comments, fetch_story, fetch_weekly_stories
 from src.services.scraper import scrape_article
 from src.utils.logger import get_logger
 
@@ -9,9 +9,12 @@ logger = get_logger(__name__)
 
 
 def _get_target_stories(story_count: int, story_ids: list[int] | None) -> list[Any]:
-    """Retrieve target stories from HN, either from a specific ID list or by top weekly stories."""
+    """Retrieve target stories from HN by ID list or top weekly stories."""
     if story_ids is not None:
-        logger.info("Phase 1: Collecting Content for %d specific stories (resume)", len(story_ids))
+        logger.info(
+            "Phase 1: Collecting Content for %d specific stories (resume)",
+            len(story_ids),
+        )
         weekly_top_stories = []
         for sid in story_ids:
             try:
@@ -21,13 +24,12 @@ def _get_target_stories(story_count: int, story_ids: list[int] | None) -> list[A
             except Exception as e:
                 logger.error("Failed to fetch story details for ID %d: %s", sid, e)
         return weekly_top_stories
-    else:
-        logger.info("Phase 1: Collecting Content for top %d stories", story_count)
-        try:
-            return fetch_weekly_stories(count=story_count)
-        except Exception as e:
-            logger.error("Failed to fetch weekly top stories: %s", e)
-            return []
+    logger.info("Phase 1: Collecting Content for top %d stories", story_count)
+    try:
+        return fetch_weekly_stories(count=story_count)
+    except Exception as e:
+        logger.error("Failed to fetch weekly top stories: %s", e)
+        return []
 
 
 def collect_content(
@@ -52,10 +54,8 @@ def collect_content(
     if not weekly_top_stories:
         return []
 
-
     if tracker:
         tracker.set_stories(weekly_top_stories)
-
 
     processed_stories: list[StoryContent] = []
 

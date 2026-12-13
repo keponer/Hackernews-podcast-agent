@@ -1,3 +1,6 @@
+import contextlib
+from collections.abc import Iterator
+
 import pytest
 
 from src.config.settings import Settings
@@ -10,7 +13,7 @@ def app_settings() -> Settings:
 
 
 @pytest.fixture(autouse=True)
-def setup_test_cache() -> None:
+def setup_test_cache() -> Iterator[None]:
     """Isolate the global cache to an in-memory database and clear it for each test."""
     from src.utils.cache import cache
 
@@ -19,10 +22,8 @@ def setup_test_cache() -> None:
     cache.db_path = ":memory:"
     # Reset connection to force recreation
     if cache.conn is not None:
-        try:
+        with contextlib.suppress(Exception):
             cache.conn.close()
-        except Exception:
-            pass
         cache.conn = None
 
     cache._init_db()
@@ -32,10 +33,7 @@ def setup_test_cache() -> None:
 
     cache.clear()
     if cache.conn is not None:
-        try:
+        with contextlib.suppress(Exception):
             cache.conn.close()
-        except Exception:
-            pass
         cache.conn = None
     cache.db_path = original_db_path
-

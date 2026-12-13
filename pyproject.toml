@@ -2,8 +2,10 @@
 name = "hackernews-podcast-agent"
 version = "0.1.0"
 description = "An AI agent to curate HackerNews stories and generate podcast content."
+license = "MIT"
+keywords = ["hacker-news", "podcast", "langchain", "text-to-speech", "llm"]
 authors = [
-    { name = "Alejandro", email = "your-email@example.com" }
+    { name = "Alejandro Roig Garcia", email = "10911346+keponer@users.noreply.github.com" }
 ]
 dependencies = [
     "langgraph>=0.2.0",
@@ -22,7 +24,12 @@ dependencies = [
     "rich>=13.0.0",
 ]
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
+
+[project.urls]
+Homepage = "https://github.com/keponer/Hackernews-podcast-agent"
+Repository = "https://github.com/keponer/Hackernews-podcast-agent"
+Issues = "https://github.com/keponer/Hackernews-podcast-agent/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -52,6 +59,12 @@ ignore = []
 python_version = "3.10"
 strict = true
 ignore_missing_imports = true
+
+# tts_server is a separate uv project (its own pyproject/mypy scope in CI);
+# don't type-check it as part of the root package.
+[[tool.mypy.overrides]]
+module = "tts_server.*"
+ignore_errors = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

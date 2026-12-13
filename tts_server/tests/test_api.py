@@ -77,4 +77,6 @@ def test_speech_endpoint_error_handling(
         response = client.post("/v1/audio/speech", json=payload)
 
         assert response.status_code == 500
-        assert "Synthesis engine failed" in response.json()["detail"]
+        # Internal error details must not leak to clients
+        assert response.json()["detail"] == "TTS generation failed"
+        assert "Synthesis engine failed" not in response.json()["detail"]

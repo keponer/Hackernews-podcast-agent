@@ -38,6 +38,3 @@ def compress_audio(audio_file: AudioFile) -> CompressedAudio:
     result = client.compress(audio_file)
     cache.set_json(cache_key, result.model_dump(mode="json"))
     return result
-
-
-

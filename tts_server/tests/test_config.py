@@ -9,9 +9,9 @@ from tts_server.config import TTSServerSettings
 def test_config_defaults() -> None:
     """Verify that default settings match expectations."""
     settings = TTSServerSettings()
-    assert settings.HOST == "0.0.0.0"
+    assert settings.HOST == "127.0.0.1"
     assert settings.PORT == 8000
-    assert settings.MODEL_PATH == "/Users/alejandro/Code/LLMs/Qwen_TTS_CustomVoice_MLX"
+    assert settings.MODEL_PATH == "./models/Qwen_TTS_CustomVoice_MLX"
     assert settings.DEFAULT_SPEAKER == "Ryan"
     assert "ryan" in settings.SUPPORTED_SPEAKERS
 

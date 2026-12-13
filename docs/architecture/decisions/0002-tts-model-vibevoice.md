@@ -1,7 +1,9 @@
 # Architecture Decision Record: 0002 - TTS Model Switch to VibeVoice
 
 ## Status
-Accepted
+Accepted (2026) — superseded in practice by the standalone Qwen3-TTS MLX
+server in `tts_server/`; VibeVoice remains a supported alternative backend
+(see `docs/setup_vibevoice.md`).
 
 ## Context
 A re-evaluation of local open-weights Text-to-Speech models in 2026 for the HackerNews Podcast Agent revealed that VibeVoice is ideally suited for out-of-the-box, long-form podcast generation.
@@ -17,4 +19,4 @@ VibeVoice is an advanced model explicitly designed for long-form, expressive, mu
 ## Consequences
 - The local runtime environment must meet the computational requirements of running `VibeVoice-1.5B`.
 - The prompts for the `scriptwriter` LLM module will need to be structured to output speaker demarcations that VibeVoice recognizes.
-- A new spike (`spike_vibevoice.py` or similar) will need to be produced to handle VibeVoice inference using Hugging Face transformers or a compatible backend.
+- A spike server wrapping VibeVoice inference behind an OpenAI-compatible API was produced during bring-up (those spike scripts were later removed from the public tree; see `docs/setup_vibevoice.md`).

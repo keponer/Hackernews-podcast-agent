@@ -1,10 +1,11 @@
 """SQLite-based cache implementation for pipeline caching and resume support."""
 
+import contextlib
 import json
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from src.config.settings import settings
 from src.utils.logger import get_logger
@@ -43,10 +44,8 @@ class PipelineCache:
         self.conn = sqlite3.connect(self.db_path)
         # Enable WAL mode for concurrency and performance (if not in-memory)
         if self.db_path != ":memory:":
-            try:
+            with contextlib.suppress(sqlite3.Error):
                 self.conn.execute("PRAGMA journal_mode=WAL")
-            except sqlite3.Error:
-                pass
         self.conn.row_factory = sqlite3.Row
         return self.conn
 
@@ -55,23 +54,21 @@ class PipelineCache:
         conn = self._get_conn()
         with conn:
             # 1. General Key-Value Cache with Expiration
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS kv_cache (
                     key TEXT PRIMARY KEY,
                     value TEXT,
                     expires_at REAL
                 )
-                """
-            )
+                """)
             # Index for expiration queries
             conn.execute(
-                "CREATE INDEX IF NOT EXISTS idx_kv_cache_expires ON kv_cache(expires_at)"
+                "CREATE INDEX IF NOT EXISTS idx_kv_cache_expires "
+                "ON kv_cache(expires_at)"
             )
 
             # 2. Pipeline Session State
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS sessions (
                     session_id TEXT PRIMARY KEY,
                     week INTEGER,
@@ -80,12 +77,10 @@ class PipelineCache:
                     status TEXT,
                     updated_at REAL
                 )
-                """
-            )
+                """)
 
             # 3. Telegram Delivery Tracking
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS telegram_delivery (
                     session_id TEXT,
                     story_id INTEGER,
@@ -93,8 +88,7 @@ class PipelineCache:
                     delivered_at REAL,
                     PRIMARY KEY (session_id, filename)
                 )
-                """
-            )
+                """)
 
     def get(self, key: str) -> str | None:
         """Retrieve a cached string value by key, checking expiration."""
@@ -112,7 +106,7 @@ class PipelineCache:
                     with conn:
                         conn.execute("DELETE FROM kv_cache WHERE key = ?", (key,))
                     return None
-                return row["value"]
+                return cast(str, row["value"])
         except sqlite3.Error as e:
             logger.error("Failed to read from cache key '%s': %s", key, e)
         return None
@@ -143,9 +137,7 @@ class PipelineCache:
                 logger.error("Failed to parse cached JSON for key '%s': %s", key, e)
         return None
 
-    def set_json(
-        self, key: str, value: Any, ttl_seconds: int | None = None
-    ) -> None:
+    def set_json(self, key: str, value: Any, ttl_seconds: int | None = None) -> None:
         """Serialize a value as JSON and store it in cache."""
         try:
             val_str = json.dumps(value)
@@ -179,7 +171,9 @@ class PipelineCache:
                     "updated_at": row["updated_at"],
                 }
         except sqlite3.Error as e:
-            logger.error("Failed to query latest session for week %d-%d: %s", week, year, e)
+            logger.error(
+                "Failed to query latest session for week %d-%d: %s", week, year, e
+            )
         return None
 
     def set_session(
@@ -193,7 +187,8 @@ class PipelineCache:
             with conn:
                 conn.execute(
                     """
-                    INSERT OR REPLACE INTO sessions (session_id, week, year, story_ids, status, updated_at)
+                    INSERT OR REPLACE INTO sessions
+                        (session_id, week, year, story_ids, status, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?)
                     """,
                     (session_id, week, year, story_ids_str, status, now),
@@ -208,7 +203,8 @@ class PipelineCache:
         try:
             with conn:
                 conn.execute(
-                    "UPDATE sessions SET status = ?, updated_at = ? WHERE session_id = ?",
+                    "UPDATE sessions SET status = ?, updated_at = ? "
+                    "WHERE session_id = ?",
                     (status, now, session_id),
                 )
         except sqlite3.Error as e:
@@ -240,7 +236,12 @@ class PipelineCache:
             )
             return cursor.fetchone() is not None
         except sqlite3.Error as e:
-            logger.error("Failed to check delivery status for '%s' in session '%s': %s", filename, session_id, e)
+            logger.error(
+                "Failed to check delivery status for '%s' in session '%s': %s",
+                filename,
+                session_id,
+                e,
+            )
             return False
 
     def mark_delivered(
@@ -253,13 +254,19 @@ class PipelineCache:
             with conn:
                 conn.execute(
                     """
-                    INSERT OR REPLACE INTO telegram_delivery (session_id, story_id, filename, delivered_at)
+                    INSERT OR REPLACE INTO telegram_delivery
+                        (session_id, story_id, filename, delivered_at)
                     VALUES (?, ?, ?, ?)
                     """,
                     (session_id, story_id, filename, now),
                 )
         except sqlite3.Error as e:
-            logger.error("Failed to mark delivered for '%s' in session '%s': %s", filename, session_id, e)
+            logger.error(
+                "Failed to mark delivered for '%s' in session '%s': %s",
+                filename,
+                session_id,
+                e,
+            )
 
     # --- Utility Methods ---
 
@@ -277,10 +284,8 @@ class PipelineCache:
     def close(self) -> None:
         """Close the SQLite database connection."""
         if self.conn is not None:
-            try:
+            with contextlib.suppress(sqlite3.Error):
                 self.conn.close()
-            except sqlite3.Error:
-                pass
             self.conn = None
 
 

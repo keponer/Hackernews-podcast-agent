@@ -85,13 +85,15 @@ def test_collect_content_partial_failure(mocker: Mock, mock_story: Story) -> Non
 def test_collect_content_with_story_ids(
     mocker: Mock, mock_story: Story, mock_article: ArticleContent, mock_comment: Comment
 ) -> None:
-    """Test that collect_content fetches specific stories by ID when story_ids is provided."""
+    """Test collect_content fetches specific stories by ID when ids are provided."""
     mock_fetch_story = mocker.patch("src.pipeline.content_step.fetch_story")
     mock_fetch_story.return_value = mock_story
     mock_fetch_weekly = mocker.patch("src.pipeline.content_step.fetch_weekly_stories")
 
     mocker.patch("src.pipeline.content_step.scrape_article").return_value = mock_article
-    mocker.patch("src.pipeline.content_step.fetch_comments").return_value = [mock_comment]
+    mocker.patch("src.pipeline.content_step.fetch_comments").return_value = [
+        mock_comment
+    ]
 
     results = collect_content(story_ids=[999])
 
@@ -101,4 +103,3 @@ def test_collect_content_with_story_ids(
     assert results[0].story == mock_story
     assert results[0].article == mock_article
     assert results[0].comments == [mock_comment]
-
